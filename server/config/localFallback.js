@@ -4,7 +4,9 @@ const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const { DEFAULT_SITE_CONTENT, DEFAULT_PROPERTIES } = require('./seedData');
 
-const STORE_PATH = path.join(__dirname, '.runtime-fallback.json');
+const STORE_PATH = process.env.VERCEL
+  ? path.join('/tmp', '.runtime-fallback.json')
+  : path.join(__dirname, '.runtime-fallback.json');
 
 const initStoreData = () => {
   const adminEmail = (process.env.ADMIN_EMAIL || 'admin@sunlightrealtors.in').toLowerCase().trim();

@@ -3,9 +3,13 @@ const { initSchema } = require('./schema');
 
 let pool = null;
 let dbConnected = false;
+let lastDbError = null;
 let dbMeta = { host: null, database: null, isCloud: false };
 
-const getConnectionString = () => process.env.DATABASE_URL || process.env.POSTGRES_URI || '';
+const getConnectionString = () => {
+  const raw = process.env.DATABASE_URL || process.env.POSTGRES_URI || '';
+  return raw.trim().replace(/^['"]|['"]$/g, '');
+};
 
 const isConfigured = () => {
   const uri = getConnectionString();
@@ -43,6 +47,7 @@ const connectDB = async () => {
 
   if (!isConfigured()) {
     dbConnected = false;
+    lastDbError = 'DATABASE_URL is not configured in environment variables';
     console.warn(
       '[PostgreSQL] DATABASE_URL is not configured with real PostgreSQL credentials yet. Running with live API + fallback JSON store until DATABASE_URL is set in server/.env.'
     );
@@ -79,6 +84,7 @@ const connectDB = async () => {
     await initSchema(pool);
 
     dbConnected = true;
+    lastDbError = null;
     dbMeta = meta;
     console.log(`[PostgreSQL] Connected: ${meta.host} (${meta.database})`);
     return {
@@ -88,6 +94,7 @@ const connectDB = async () => {
     };
   } catch (error) {
     dbConnected = false;
+    lastDbError = error.message;
     console.error(`[PostgreSQL] Connection error: ${error.message}`);
     return { connected: false, reason: error.message };
   }
@@ -105,6 +112,7 @@ const getDbStatus = () => {
     database: dbMeta.database,
     isCloud: dbMeta.isCloud,
     configured: isConfigured(),
+    error: lastDbError,
   };
 };
 
