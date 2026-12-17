@@ -1,0 +1,8 @@
+node_modules/
+server/.env
+server/uploads/*
+!server/uploads/.gitkeep
+server/config/.runtime-fallback.json
+client/dist/
+client/.env
+.DS_Store

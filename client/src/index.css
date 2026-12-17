@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: 'Inter', sans-serif;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Poppins', sans-serif;
+  }
+}
+
+/* Dotted geometric background for cream Clients Feedback band */
+.bg-cream-pattern {
+  background-color: #fdf6eb;
+  background-image: radial-gradient(rgba(243, 156, 18, 0.14) 1.5px, transparent 1.5px),
+    radial-gradient(rgba(11, 30, 75, 0.05) 1.5px, #fdf6eb 1.5px);
+  background-size: 28px 28px;
+  background-position: 0 0, 14px 14px;
+}
+
+/* Dotted geometric accent on Why Choose Us orange stats bar */
+.bg-orange-dots {
+  background-color: #f39c12;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1.5px, transparent 1.5px);
+  background-size: 18px 18px;
+}
+
+/* Subtle skyline silhouette overlay for #050D24 footer */
+.bg-footer-skyline {
+  background-color: #050d24;
+  background-image: linear-gradient(180deg, rgba(11, 30, 75, 0.4) 0%, rgba(5, 13, 36, 0.98) 100%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.025) 0px,
+      rgba(255, 255, 255, 0.025) 36px,
+      transparent 36px,
+      transparent 72px
+    );
+}

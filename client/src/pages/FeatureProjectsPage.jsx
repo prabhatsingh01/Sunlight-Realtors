@@ -1,0 +1,366 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useSearchParams, Link } from 'react-router-dom';
+import { Search, SlidersHorizontal, X, ArrowLeftRight } from 'lucide-react';
+import { useSite } from '../context/SiteContext';
+import { SeoHead } from '../components/SeoHead';
+import { SectionDivider } from '../components/Layout';
+import { PropertyCard } from '../components/PropertyCard';
+import { trackEvent } from '../utils/api';
+
+export const FeatureProjectsPage = () => {
+  const { properties, siteContent, loading, compareList, toggleCompare } = useSite();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const [search, setSearch] = useState(searchParams.get('search') || '');
+  const [category, setCategory] = useState(searchParams.get('category') || 'All');
+  const [status, setStatus] = useState(searchParams.get('status') || 'All');
+  const [builder, setBuilder] = useState(searchParams.get('builder') || 'All');
+  const [bedrooms, setBedrooms] = useState('All');
+  const [maxPrice, setMaxPrice] = useState('All');
+  const [sort, setSort] = useState('newest');
+  const [showCompareModal, setShowCompareModal] = useState(false);
+
+  useEffect(() => {
+    trackEvent('page_view');
+  }, []);
+
+  useEffect(() => {
+    const urlCat = searchParams.get('category');
+    const urlBuilder = searchParams.get('builder');
+    if (urlCat) setCategory(urlCat);
+    if (urlBuilder) setBuilder(urlBuilder);
+  }, [searchParams]);
+
+  const categories = useMemo(() => {
+    const fromContent = (siteContent?.categories || []).map((c) => c.name);
+    return ['All', ...Array.from(new Set(fromContent))];
+  }, [siteContent]);
+
+  const statuses = useMemo(() => {
+    const set = new Set((properties || []).map((p) => p.status).filter(Boolean));
+    return ['All', ...Array.from(set)];
+  }, [properties]);
+
+  const builders = useMemo(() => {
+    const set = new Set((properties || []).map((p) => p.builder).filter(Boolean));
+    return ['All', ...Array.from(set)];
+  }, [properties]);
+
+  const filtered = useMemo(() => {
+    let list = [...(properties || [])];
+    if (search.trim()) {
+      const q = search.toLowerCase().trim();
+      list = list.filter(
+        (p) =>
+          p.title?.toLowerCase().includes(q) ||
+          p.location?.toLowerCase().includes(q) ||
+          p.builder?.toLowerCase().includes(q) ||
+          p.configuration?.toLowerCase().includes(q)
+      );
+    }
+    if (category !== 'All') {
+      const norm = category.toLowerCase().replace(/s$/, '');
+      list = list.filter((p) => (p.category || '').toLowerCase().replace(/s$/, '') === norm);
+    }
+    if (status !== 'All') {
+      list = list.filter((p) => (p.status || '').toLowerCase() === status.toLowerCase());
+    }
+    if (builder !== 'All') {
+      list = list.filter((p) => (p.builder || '').toLowerCase().includes(builder.toLowerCase()));
+    }
+    if (bedrooms !== 'All') {
+      list = list.filter(
+        (p) => String(p.bedrooms) === bedrooms || (p.configuration || '').includes(`${bedrooms}BHK`)
+      );
+    }
+    if (maxPrice !== 'All') {
+      const limitLakhs = Number(maxPrice);
+      list = list.filter((p) => (p.priceNumericLakhs || 0) <= limitLakhs);
+    }
+
+    if (sort === 'price_asc') list.sort((a, b) => (a.priceNumericLakhs || 0) - (b.priceNumericLakhs || 0));
+    else if (sort === 'price_desc') list.sort((a, b) => (b.priceNumericLakhs || 0) - (a.priceNumericLakhs || 0));
+
+    return list;
+  }, [properties, search, category, status, builder, bedrooms, maxPrice, sort]);
+
+  const compareItems = useMemo(
+    () => (properties || []).filter((p) => compareList.includes(p._id)),
+    [properties, compareList]
+  );
+
+  const resetFilters = () => {
+    setSearch('');
+    setCategory('All');
+    setStatus('All');
+    setBuilder('All');
+    setBedrooms('All');
+    setMaxPrice('All');
+    setSort('newest');
+    setSearchParams({});
+  };
+
+  return (
+    <>
+      <SeoHead
+        title="Feature Projects | Sunlight Realtors — Verified Properties in Gurugram & Sohna"
+        description="Browse all verified residential apartments, luxury builder floors, and new launch projects in Gurugram, Manesar, and Sohna."
+        path="/feature-projects"
+        breadcrumbs={[
+          { name: 'Home', path: '/' },
+          { name: 'Feature Projects', path: '/feature-projects' },
+        ]}
+      />
+
+      {/* Compact Page Banner */}
+      <section className="bg-[#0B1E4B] text-white py-12 border-b-4 border-[#F39C12]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 text-center">
+          <h1 className="text-3xl sm:text-4xl font-bold font-heading">Feature Projects</h1>
+          <SectionDivider centered />
+          <p className="text-sm text-slate-300 max-w-2xl mx-auto">
+            Explore carefully verified luxury floors, residential apartments, and new-launch townships across Gurugram, Manesar &amp; Sohna.
+          </p>
+        </div>
+      </section>
+
+      {/* Search & Filter Toolbar */}
+      <section className="bg-[#F8F9FA] border-b border-slate-200 py-5">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div className="md:col-span-4 relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search project, sector, or builder..."
+                className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded text-sm focus:outline-none focus:border-[#0B1E4B]"
+              />
+            </div>
+
+            <div className="md:col-span-2">
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded text-sm focus:outline-none focus:border-[#0B1E4B]"
+              >
+                {categories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat === 'All' ? 'All Property Types' : cat}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="md:col-span-2">
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+                className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded text-sm focus:outline-none focus:border-[#0B1E4B]"
+              >
+                {statuses.map((st) => (
+                  <option key={st} value={st}>
+                    {st === 'All' ? 'All Status' : st}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="md:col-span-2">
+              <select
+                value={maxPrice}
+                onChange={(e) => setMaxPrice(e.target.value)}
+                className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded text-sm focus:outline-none focus:border-[#0B1E4B]"
+              >
+                <option value="All">Any Budget</option>
+                <option value="150">Up to ₹1.50 Cr</option>
+                <option value="200">Up to ₹2.00 Cr</option>
+                <option value="250">Up to ₹2.50 Cr</option>
+                <option value="350">Up to ₹3.50 Cr</option>
+              </select>
+            </div>
+
+            <div className="md:col-span-2">
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value)}
+                className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded text-sm focus:outline-none focus:border-[#0B1E4B]"
+              >
+                <option value="newest">Newest First</option>
+                <option value="price_asc">Price: Low to High</option>
+                <option value="price_desc">Price: High to Low</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#0B1E4B]">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#F39C12]" />
+                Showing {filtered.length} of {properties.length} properties
+              </span>
+              <select
+                value={bedrooms}
+                onChange={(e) => setBedrooms(e.target.value)}
+                className="px-2.5 py-1 bg-white border border-slate-300 rounded text-xs"
+              >
+                <option value="All">Bedrooms: Any</option>
+                <option value="2">2 BHK</option>
+                <option value="3">3 BHK</option>
+                <option value="4">4 BHK</option>
+              </select>
+              <select
+                value={builder}
+                onChange={(e) => setBuilder(e.target.value)}
+                className="px-2.5 py-1 bg-white border border-slate-300 rounded text-xs"
+              >
+                {builders.map((b) => (
+                  <option key={b} value={b}>
+                    {b === 'All' ? 'Builder: All' : b}
+                  </option>
+                ))}
+              </select>
+              {(search || category !== 'All' || status !== 'All' || builder !== 'All' || bedrooms !== 'All' || maxPrice !== 'All') && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="text-[#F39C12] hover:underline font-semibold inline-flex items-center gap-1"
+                >
+                  <X className="w-3 h-3" /> Reset Filters
+                </button>
+              )}
+            </div>
+
+            {compareItems.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowCompareModal(true)}
+                className="bg-[#0B1E4B] text-white px-3 py-1.5 rounded text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                <ArrowLeftRight className="w-3.5 h-3.5 text-[#F39C12]" />
+                Compare ({compareItems.length})
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* 3-Column Property Grid */}
+      <section className="py-12 sm:py-16 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          {loading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <div key={n} className="h-96 bg-slate-100 animate-pulse rounded-md" />
+              ))}
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="text-center py-16 bg-[#F8F9FA] rounded-lg border border-slate-200">
+              <p className="text-lg font-semibold text-[#0B1E4B]">No matching properties found</p>
+              <p className="text-sm text-slate-500 mt-1">Try adjusting your search keywords or budget filter.</p>
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="mt-4 bg-[#F39C12] text-white px-5 py-2.5 rounded text-sm font-semibold"
+              >
+                Show All Properties
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filtered.map((prop) => (
+                <PropertyCard key={prop._id} property={prop} />
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Compare Modal */}
+      {showCompareModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg max-w-4xl w-full overflow-hidden shadow-2xl">
+            <div className="bg-[#0B1E4B] text-white px-6 py-4 flex items-center justify-between">
+              <h3 className="font-bold font-heading">Property Comparison</h3>
+              <button type="button" onClick={() => setShowCompareModal(false)}>
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6 overflow-x-auto">
+              <table className="w-full text-sm text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200">
+                    <th className="py-2 pr-4 text-slate-500">Feature</th>
+                    {compareItems.map((item) => (
+                      <th key={item._id} className="py-2 px-3 text-[#0B1E4B] font-bold">
+                        <Link to={`/property/${item.slug}`} className="hover:text-[#F39C12]">
+                          {item.title}
+                        </Link>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  <tr>
+                    <td className="py-2.5 pr-4 font-medium text-slate-600">Price</td>
+                    {compareItems.map((i) => (
+                      <td key={i._id} className="py-2.5 px-3 font-semibold text-[#F39C12]">
+                        {i.priceDisplay}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 pr-4 font-medium text-slate-600">Location</td>
+                    {compareItems.map((i) => (
+                      <td key={i._id} className="py-2.5 px-3">
+                        {i.location}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 pr-4 font-medium text-slate-600">Category</td>
+                    {compareItems.map((i) => (
+                      <td key={i._id} className="py-2.5 px-3">
+                        {i.category}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 pr-4 font-medium text-slate-600">Configuration</td>
+                    {compareItems.map((i) => (
+                      <td key={i._id} className="py-2.5 px-3">
+                        {i.configuration || `${i.bedrooms} BHK`}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 pr-4 font-medium text-slate-600">Status</td>
+                    {compareItems.map((i) => (
+                      <td key={i._id} className="py-2.5 px-3">
+                        {i.status}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 pr-4 font-medium text-slate-600">Action</td>
+                    {compareItems.map((i) => (
+                      <td key={i._id} className="py-2.5 px-3">
+                        <button
+                          type="button"
+                          onClick={() => toggleCompare(i._id)}
+                          className="text-xs text-red-600 hover:underline"
+                        >
+                          Remove
+                        </button>
+                      </td>
+                    ))}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};

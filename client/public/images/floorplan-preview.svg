@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <rect width="800" height="450" fill="#0B1E4B"/>
+  <g stroke="#38BDF8" stroke-opacity="0.35" stroke-width="1">
+    <path d="M0 50 H800 M0 100 H800 M0 150 H800 M0 200 H800 M0 250 H800 M0 300 H800 M0 350 H800 M0 400 H800"/>
+    <path d="M50 0 V450 M100 0 V450 M150 0 V450 M200 0 V450 M250 0 V450 M300 0 V450 M350 0 V450 M400 0 V450 M450 0 V450 M500 0 V450 M550 0 V450 M600 0 V450 M650 0 V450 M700 0 V450 M750 0 V450"/>
+  </g>
+  <g stroke="#F8FAFC" stroke-opacity="0.7" stroke-width="2.5">
+    <rect x="110" y="60" width="580" height="330"/>
+    <rect x="110" y="60" width="210" height="165"/>
+    <rect x="320" y="60" width="200" height="190"/>
+    <rect x="520" y="60" width="170" height="165"/>
+    <rect x="110" y="225" width="210" height="165"/>
+    <rect x="520" y="225" width="170" height="165"/>
+    <rect x="320" y="250" width="200" height="140"/>
+  </g>
+  <g stroke="#F39C12" stroke-opacity="0.75" stroke-width="2">
+    <path d="M180 120 H250 V175 H180 Z"/>
+    <path d="M370 110 H470 V200 H370 Z"/>
+    <path d="M560 95 H650 V185 H560 Z"/>
+    <circle cx="420" cy="320" r="36"/>
+  </g>
+</svg>

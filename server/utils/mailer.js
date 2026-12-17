@@ -1,0 +1,61 @@
+const nodemailer = require('nodemailer');
+
+const resolveSmtpSettings = (dbSmtpConfig = {}) => {
+  const host = dbSmtpConfig.host || process.env.SMTP_HOST || '';
+  const port = Number(dbSmtpConfig.port || process.env.SMTP_PORT || 587);
+  const secure =
+    typeof dbSmtpConfig.secure === 'boolean' && dbSmtpConfig.host
+      ? dbSmtpConfig.secure
+      : String(process.env.SMTP_SECURE || 'false').toLowerCase() === 'true';
+  const user = dbSmtpConfig.user || process.env.SMTP_USER || '';
+  const pass = dbSmtpConfig.pass || process.env.SMTP_PASS || '';
+  const fromName = dbSmtpConfig.fromName || process.env.SMTP_FROM_NAME || 'Sunlight Realtors';
+  const fromEmail =
+    dbSmtpConfig.fromEmail || process.env.SMTP_FROM_EMAIL || user || 'info@sunlightrealtors.in';
+
+  const isConfigured =
+    Boolean(host && user && pass) &&
+    !user.includes('your-smtp-email') &&
+    !pass.includes('your-smtp-app-password');
+
+  return { host, port, secure, user, pass, fromName, fromEmail, isConfigured };
+};
+
+const sendEnquiryReplyEmail = async ({ to, subject, html, text, dbSmtpConfig }) => {
+  const cfg = resolveSmtpSettings(dbSmtpConfig);
+
+  if (!cfg.isConfigured) {
+    return {
+      sent: false,
+      deliveryMode: 'simulated',
+      reason: 'SMTP credentials not configured yet (set SMTP_HOST, SMTP_USER, SMTP_PASS in server/.env or Admin > Settings)',
+      messageId: `local-${Date.now()}`,
+    };
+  }
+
+  const transporter = nodemailer.createTransport({
+    host: cfg.host,
+    port: cfg.port,
+    secure: cfg.secure,
+    auth: {
+      user: cfg.user,
+      pass: cfg.pass,
+    },
+  });
+
+  const info = await transporter.sendMail({
+    from: `"${cfg.fromName}" <${cfg.fromEmail}>`,
+    to,
+    subject,
+    text,
+    html,
+  });
+
+  return {
+    sent: true,
+    deliveryMode: 'smtp',
+    messageId: info.messageId,
+  };
+};
+
+module.exports = { resolveSmtpSettings, sendEnquiryReplyEmail };
