@@ -17,6 +17,7 @@ const sanitizePublicContent = (content) => {
 // GET /api/site-content (Public)
 router.get('/', async (req, res) => {
   try {
+    res.set('Cache-Control', 'public, max-age=30, s-maxage=120, stale-while-revalidate=600');
     if (isDbReady()) {
       let doc = await SiteContent.getMain();
       if (!doc) {
@@ -35,6 +36,7 @@ router.get('/', async (req, res) => {
 // GET /api/site-content/admin (Admin full settings + SMTP status without exposing raw pass)
 router.get('/admin', protectAdmin, async (req, res) => {
   try {
+    res.set('Cache-Control', 'no-store');
     let raw;
     if (isDbReady()) {
       let doc = await SiteContent.getMain();

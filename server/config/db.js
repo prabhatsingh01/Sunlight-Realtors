@@ -55,12 +55,7 @@ const connectDB = async () => {
   }
 
   if (pool && dbConnected) {
-    try {
-      await pool.query('SELECT 1');
-      return { connected: true, host: dbMeta.host, name: dbMeta.database };
-    } catch {
-      dbConnected = false;
-    }
+    return { connected: true, host: dbMeta.host, name: dbMeta.database };
   }
 
   const meta = parseConnectionMeta(uri);
@@ -73,15 +68,22 @@ const connectDB = async () => {
     pool = new Pool({
       connectionString: uri,
       ssl,
-      connectionTimeoutMillis: 8000,
+      max: 5,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 5000,
     });
     pool.on('error', (err) => {
       console.error('[PostgreSQL] Pool error:', err.message);
       dbConnected = false;
     });
 
-    await pool.query('SELECT 1');
-    await initSchema(pool);
+    const schemaCheck = await pool.query(
+      "SELECT to_regclass('public.properties') AS props_tbl, to_regclass('public.analytics_events') AS events_tbl"
+    );
+    const hasSchema = Boolean(schemaCheck.rows[0]?.props_tbl && schemaCheck.rows[0]?.events_tbl);
+    if (!hasSchema) {
+      await initSchema(pool);
+    }
 
     dbConnected = true;
     lastDbError = null;

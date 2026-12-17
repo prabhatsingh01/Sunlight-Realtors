@@ -2,10 +2,25 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import { api } from '../utils/api';
 
 const SiteContext = createContext(null);
+const SITE_CACHE_KEY = 'sunlight_site_cache_v1';
+const CACHE_TTL_MS = 5 * 60 * 1000;
+
+const readCachedSiteData = () => {
+  try {
+    const raw = localStorage.getItem(SITE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.siteContent || !Array.isArray(parsed.properties)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+};
 
 export const SiteProvider = ({ children }) => {
-  const [siteContent, setSiteContent] = useState(null);
-  const [properties, setProperties] = useState([]);
+  const initialCache = readCachedSiteData();
+  const [siteContent, setSiteContent] = useState(initialCache?.siteContent || null);
+  const [properties, setProperties] = useState(initialCache?.properties || []);
   const [wishlist, setWishlist] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem('sunlight_wishlist') || '[]');
@@ -20,21 +35,38 @@ export const SiteProvider = ({ children }) => {
       return [];
     }
   });
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialCache);
   const [error, setError] = useState('');
 
-  const fetchSiteData = useCallback(async () => {
-    try {
+  const fetchSiteData = useCallback(async (force = false) => {
+    const cached = readCachedSiteData();
+    const isCacheFresh = cached && Date.now() - (cached.savedAt || 0) < CACHE_TTL_MS;
+    if (!cached) {
       setLoading(true);
+    }
+
+    try {
       const [contentRes, propsRes] = await Promise.all([
         api.get('/site-content'),
         api.get('/properties?limit=100'),
       ]);
-      setSiteContent(contentRes.data.content);
-      setProperties(propsRes.data.properties || []);
+      const nextContent = contentRes.data.content;
+      const nextProps = propsRes.data.properties || [];
+      setSiteContent(nextContent);
+      setProperties(nextProps);
       setError('');
+      try {
+        localStorage.setItem(
+          SITE_CACHE_KEY,
+          JSON.stringify({ siteContent: nextContent, properties: nextProps, savedAt: Date.now() })
+        );
+      } catch {
+        // Ignore storage quota errors
+      }
     } catch (err) {
-      setError(err.response?.data?.message || 'Unable to load website data');
+      if (!isCacheFresh || force) {
+        setError(err.response?.data?.message || 'Unable to load website data');
+      }
     } finally {
       setLoading(false);
     }
@@ -74,7 +106,7 @@ export const SiteProvider = ({ children }) => {
         setProperties,
         loading,
         error,
-        refreshSiteData: fetchSiteData,
+        refreshSiteData: () => fetchSiteData(true),
         wishlist,
         toggleWishlist,
         compareList,

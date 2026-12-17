@@ -66,6 +66,8 @@ export const HomePage = ({ isAboutPage = false }) => {
         <img
           src={getMediaUrl(hero.backgroundImage || '/images/hero-home.jpg')}
           alt="Sunlight Realtors Luxury Estates"
+          fetchPriority="high"
+          decoding="async"
           className="absolute inset-0 w-full h-full object-cover"
         />
         <div className="absolute inset-0 bg-[#050D24]/70" />
@@ -158,6 +160,7 @@ export const HomePage = ({ isAboutPage = false }) => {
                       src={getMediaUrl(imgUrl)}
                       alt={`Sunlight Realtors Showcase ${idx + 1}`}
                       loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
                     />
                   </div>
@@ -173,6 +176,7 @@ export const HomePage = ({ isAboutPage = false }) => {
           src={getMediaUrl(why.backgroundImage || '/images/commercial-hub.jpg')}
           alt="Why Choose Sunlight Realtors"
           loading="lazy"
+          decoding="async"
           className="absolute inset-0 w-full h-full object-cover"
         />
         <div className="absolute inset-0 bg-[#0B1E4B]/80 backdrop-blur-[1px]" />
@@ -185,6 +189,7 @@ export const HomePage = ({ isAboutPage = false }) => {
                 src={getMediaUrl(why.showcaseImage || '/images/commercial-hub.jpg')}
                 alt="Why Choose Us Showcase"
                 loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover"
               />
               <button

@@ -33,15 +33,23 @@ api.interceptors.response.use(
   }
 );
 
-export const trackEvent = async (eventType, payload = {}) => {
-  try {
-    await api.post('/analytics/track', {
-      eventType,
-      path: window.location.pathname,
-      ...payload,
-    });
-  } catch {
-    // Non-blocking telemetry
+export const trackEvent = (eventType, payload = {}) => {
+  const send = () => {
+    api
+      .post('/analytics/track', {
+        eventType,
+        path: window.location.pathname,
+        ...payload,
+      })
+      .catch(() => {
+        // Non-blocking telemetry
+      });
+  };
+
+  if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(send, { timeout: 1500 });
+  } else {
+    setTimeout(send, 500);
   }
 };
 

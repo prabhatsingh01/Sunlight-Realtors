@@ -83,6 +83,7 @@ const filterAndSortArray = (items, query) => {
 router.get('/', async (req, res) => {
   try {
     const { page = 1, limit = 50 } = req.query;
+    res.set('Cache-Control', 'public, max-age=30, s-maxage=120, stale-while-revalidate=600');
 
     if (isDbReady()) {
       const result = await Property.findPaginated(req.query);
@@ -110,6 +111,7 @@ router.get('/', async (req, res) => {
 router.get('/:slug', async (req, res) => {
   try {
     const { slug } = req.params;
+    res.set('Cache-Control', 'public, max-age=30, s-maxage=120, stale-while-revalidate=600');
 
     if (isDbReady()) {
       const prop = await Property.findBySlugOrId(slug);
