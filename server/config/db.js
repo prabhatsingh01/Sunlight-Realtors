@@ -78,9 +78,9 @@ const connectDB = async () => {
     });
 
     const schemaCheck = await pool.query(
-      "SELECT to_regclass('public.properties') AS props_tbl, to_regclass('public.analytics_events') AS events_tbl"
+      "SELECT to_regclass('public.properties') AS props_tbl, to_regclass('public.analytics_events') AS events_tbl, to_regclass('public.auth_codes') AS codes_tbl"
     );
-    const hasSchema = Boolean(schemaCheck.rows[0]?.props_tbl && schemaCheck.rows[0]?.events_tbl);
+    const hasSchema = Boolean(schemaCheck.rows[0]?.props_tbl && schemaCheck.rows[0]?.events_tbl && schemaCheck.rows[0]?.codes_tbl);
     if (!hasSchema) {
       await initSchema(pool);
     }

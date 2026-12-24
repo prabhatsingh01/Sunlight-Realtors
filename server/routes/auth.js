@@ -50,8 +50,10 @@ const findUserById = async (id) => {
 
 const sendAdminEmail = async (subject, text, html) => {
   const content = isDbReady() ? await SiteContent.getMain() : readStore().siteContent;
-  const result = await sendEmail({ to: ADMIN_EMAIL, subject, text, html, dbSmtpConfig: content?.smtpConfig || {} });
-  if (!result.sent) throw new Error('Email is not set up on the server (SMTP settings missing)');
+  const result = await sendEmail({ to: ADMIN_EMAIL, subject, text, html, dbSmtpConfig: content?.smtpConfig || {} }).catch((error) => {
+    throw Object.assign(error, { isMailError: true });
+  });
+  if (!result.sent) throw Object.assign(new Error('SMTP settings are missing'), { isMailError: true });
 };
 
 // Emails a fresh code unless one was sent in the last minute.
@@ -85,6 +87,10 @@ const readChallenge = (challenge) => {
 };
 
 const mailFailure = (res, error) => {
+  if (!error.isMailError) {
+    console.error('[Auth Error]', error.message);
+    return res.status(500).json({ message: 'Sign-in service error. Please check the server logs.' });
+  }
   console.error('[Auth Mail Error]', error.message);
   return res.status(502).json({ message: 'Could not send the email. Please check the server SMTP settings.' });
 };
