@@ -257,9 +257,9 @@ export const Layout = ({ children }) => {
       {/* Deep Navy Skyline Footer */}
       <footer className="bg-footer-skyline text-white pt-16 pb-8 border-t-4 border-[#F39C12]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-white/10">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10 lg:gap-10 pb-12 border-b border-white/10">
             {/* Brand Card Column */}
-            <div>
+            <div className="col-span-2 lg:col-span-1">
               <div className="inline-block bg-white rounded-md p-3 mb-4 shadow-md">
                 <img
                   src={getLogoUrl(brand.logoUrl)}
@@ -361,7 +361,7 @@ export const Layout = ({ children }) => {
             </div>
 
             {/* Contacts */}
-            <div>
+            <div className="col-span-2 lg:col-span-1">
               <h3 className="text-lg font-bold text-white mb-4 font-heading">Contacts</h3>
               <ul className="space-y-3 text-sm text-slate-300">
                 <li className="flex items-start gap-2.5">
