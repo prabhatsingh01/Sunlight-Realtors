@@ -15,7 +15,7 @@ export const AnalyticsTab = ({ analytics, dbStatus, onReconnectDb, reconnecting 
     return <div className="p-8 text-center text-sm text-slate-500">Loading analytics...</div>;
   }
 
-  const { kpis = {}, topProperties = [], recentEvents = [], categoryBreakdown = [] } = analytics;
+  const { kpis = {}, topProperties = [], categoryBreakdown = [] } = analytics;
   const maxCatCount = Math.max(1, ...categoryBreakdown.map((c) => c.count || 0));
 
   const cards = [
@@ -138,27 +138,6 @@ export const AnalyticsTab = ({ analytics, dbStatus, onReconnectDb, reconnecting 
         </div>
       </div>
 
-      {/* Recent Activity Log */}
-      <div className="bg-white rounded-lg border border-slate-200 p-5 shadow-sm">
-        <h3 className="text-base font-bold text-[#0B1E4B] font-heading mb-3">Recent Visitor Events</h3>
-        <div className="divide-y divide-slate-100 text-xs">
-          {recentEvents.length === 0 ? (
-            <p className="text-slate-500 py-3">No tracked events yet.</p>
-          ) : (
-            recentEvents.map((ev) => (
-              <div key={ev._id} className="py-2 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded bg-[#FEF3E2] text-[#F39C12] font-semibold uppercase text-[10px]">
-                    {ev.eventType.replace('_', ' ')}
-                  </span>
-                  <span className="font-medium text-[#0B1E4B]">{ev.propertyTitle || ev.path}</span>
-                </div>
-                <span className="text-slate-400">{new Date(ev.createdAt).toLocaleString()}</span>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
     </div>
   );
 };
