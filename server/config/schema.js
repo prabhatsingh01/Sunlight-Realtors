@@ -38,7 +38,7 @@ const initSchema = async (pool) => {
       unit_details TEXT NOT NULL DEFAULT 'NA',
       published_date TEXT NOT NULL DEFAULT '',
       agent_email TEXT NOT NULL DEFAULT 'sunlightrealtors@gmail.com',
-      whatsapp_number TEXT NOT NULL DEFAULT '919096069560',
+      whatsapp_number TEXT NOT NULL DEFAULT '918210025303',
       featured BOOLEAN NOT NULL DEFAULT TRUE,
       cover_image TEXT NOT NULL DEFAULT '/images/apartments.jpg',
       hero_banner_image TEXT NOT NULL DEFAULT '/images/gic-township.jpg',

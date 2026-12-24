@@ -30,60 +30,19 @@ export const ContactPage = () => {
     setSuccessMsg('');
     setErrorMsg('');
 
-    const accessKey = (import.meta.env.VITE_WEB3FORMS_ACCESS_KEY || '').trim();
-    if (!accessKey || accessKey === 'your_web3forms_access_key_here') {
-      setErrorMsg('Web3Forms access key is not configured. Please set VITE_WEB3FORMS_ACCESS_KEY in client/.env.');
-      setSubmitting(false);
-      return;
-    }
-
     try {
-      const response = await fetch('https://api.web3forms.com/submit', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({
-          access_key: accessKey,
-          subject: `New Contact Query from ${form.fullName} — Sunlight Realtors`,
-          from_name: 'Sunlight Realtors Website',
-          name: form.fullName,
-          email: form.email,
-          phone: form.mobileNumber,
-          message: form.message,
-          source: 'Contact Us Page',
-          botcheck: form.botcheck,
-        }),
+      await api.post('/enquiries', {
+        fullName: form.fullName,
+        email: form.email,
+        mobileNumber: form.mobileNumber,
+        message: form.message,
+        sourcePage: 'Contact Us',
+        botcheck: form.botcheck,
       });
-
-      const web3Data = await response.json();
-      if (!response.ok || !web3Data.success) {
-        throw new Error(web3Data.message || 'Unable to submit message via Web3Forms.');
-      }
-
-      // Also save to backend enquiries DB/Admin portal
-      let dbError = '';
-      try {
-        await api.post('/enquiries', {
-          fullName: form.fullName,
-          email: form.email,
-          mobileNumber: form.mobileNumber,
-          message: form.message,
-          sourcePage: 'Contact Us',
-        });
-      } catch (dbErr) {
-        dbError = dbErr.response?.data?.message || dbErr.message || 'Database save failed';
-        console.error('[ContactPage] Failed to save enquiry to backend:', dbErr);
-      }
-
       setSuccessMsg('Thank you! Your message has been sent successfully.');
-      if (dbError) {
-        setErrorMsg(`Email sent via Web3Forms, but saving to database failed: ${dbError}`);
-      }
       setForm({ fullName: '', email: '', mobileNumber: '', message: '', botcheck: false });
     } catch (err) {
-      setErrorMsg(err.message || 'Unable to submit message right now.');
+      setErrorMsg(err.response?.data?.message || 'Unable to submit message right now.');
     } finally {
       setSubmitting(false);
     }
@@ -93,7 +52,7 @@ export const ContactPage = () => {
     <>
       <SeoHead
         title="Contact Us | Sunlight Realtors — Sector 52 Gurugram"
-        description="Get in touch with Sunlight Realtors at 1214 Sec 52 Gurugram or call +91 909 6069 560 for verified property guidance."
+        description="Get in touch with Sunlight Realtors at 1214 Sec 52 Gurugram or call +91 821 0025 303 for verified property guidance."
         path="/contact-us"
         breadcrumbs={[
           { name: 'Home', path: '/' },
@@ -138,8 +97,8 @@ export const ContactPage = () => {
                     <span className="w-9 h-9 rounded-full bg-[#FEF3E2] text-[#F39C12] flex items-center justify-center shrink-0">
                       <Phone className="w-4 h-4" />
                     </span>
-                    <a href={`tel:${(brand.topPhone || '+919096069560').replace(/[^+\d]/g, '')}`} className="hover:text-[#F39C12]">
-                      {brand.topPhone || '+91 909 6069 560'}
+                    <a href={`tel:${(brand.topPhone || '+918210025303').replace(/[^+\d]/g, '')}`} className="hover:text-[#F39C12]">
+                      {brand.topPhone || '+91 821 0025 303'}
                     </a>
                   </div>
                   <div className="flex items-center gap-3">
@@ -204,7 +163,7 @@ export const ContactPage = () => {
             </div>
 
             <form onSubmit={handleSubmit} className="p-7 space-y-5">
-              {/* Honeypot field for Web3Forms spam protection */}
+              {/* Honeypot field for spam protection */}
               <input
                 type="checkbox"
                 name="botcheck"

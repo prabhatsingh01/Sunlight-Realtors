@@ -7,13 +7,17 @@ const { protectAdmin } = require('../middleware/auth');
 const { readStore, writeStore } = require('../config/localFallback');
 const { sendEnquiryReplyEmail, resolveSmtpSettings } = require('../utils/mailer');
 const { isDbReady } = require('../config/db');
+const { notifyNewEnquiry, escapeHtml } = require('../utils/enquiryNotice');
 
 const router = express.Router();
 
 // POST /api/enquiries (Public contact / floorplan / property enquiry submission)
 router.post('/', async (req, res) => {
   try {
-    const { fullName, email, mobileNumber, message, sourcePage, propertyId, propertyTitle } = req.body;
+    const { fullName, email, mobileNumber, message, sourcePage, propertyId, propertyTitle, botcheck } = req.body;
+
+    // Hidden field that only spam bots fill in
+    if (botcheck) return res.status(201).json({ message: 'Thank you! Your inquiry has been received.' });
 
     if (!fullName || !email || !mobileNumber) {
       return res.status(400).json({ message: 'Full Name, Email Address, and Mobile Number are required' });
@@ -60,6 +64,8 @@ router.post('/', async (req, res) => {
         propertyTitle: enquiryPayload.propertyTitle,
       });
 
+      await notifyNewEnquiry(enquiryPayload, (await SiteContent.getMain())?.smtpConfig);
+
       return res.status(201).json({
         enquiry: created,
         message: 'Thank you! Your inquiry has been received. Our team will get back to you shortly.',
@@ -86,6 +92,7 @@ router.post('/', async (req, res) => {
       createdAt: new Date().toISOString(),
     });
     writeStore(store);
+    await notifyNewEnquiry(enquiryPayload, store.siteContent?.smtpConfig);
     return res.status(201).json({
       enquiry: created,
       message: 'Thank you! Your inquiry has been received. Our team will get back to you shortly.',
@@ -152,12 +159,12 @@ router.post('/:id/reply', protectAdmin, async (req, res) => {
           <p style="color: #F39C12; margin: 4px 0 0; font-size: 13px; font-style: italic;">We Deliver Promises</p>
         </div>
         <div style="padding: 24px; background: #FFFFFF; border: 1px solid #E5E7EB;">
-          <p>Dear ${enquiry.fullName},</p>
+          <p>Dear ${escapeHtml(enquiry.fullName)},</p>
           <div style="white-space: pre-line; line-height: 1.6;">${body}</div>
           <hr style="margin: 24px 0; border: none; border-top: 1px solid #E5E7EB;" />
           <p style="font-size: 12px; color: #64748B;">
             Sunlight Realtors | 1214 Sec 52 Gurugram<br/>
-            Phone: +91 909 6069 560 | Email: sunlightrealtors@gmail.com
+            Phone: +91 821 0025 303 | Email: sunlightrealtors@gmail.com
           </p>
         </div>
       </div>
@@ -166,7 +173,7 @@ router.post('/:id/reply', protectAdmin, async (req, res) => {
     const mailResult = await sendEnquiryReplyEmail({
       to: enquiry.email,
       subject,
-      text: `Dear ${enquiry.fullName},\n\n${body}\n\nRegards,\nSunlight Realtors\n+91 909 6069 560 | sunlightrealtors@gmail.com`,
+      text: `Dear ${enquiry.fullName},\n\n${body}\n\nRegards,\nSunlight Realtors\n+91 821 0025 303 | sunlightrealtors@gmail.com`,
       html: htmlBody,
       dbSmtpConfig,
     });

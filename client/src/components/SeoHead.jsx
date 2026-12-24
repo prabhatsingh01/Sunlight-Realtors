@@ -62,7 +62,7 @@ export const SeoHead = ({
       logo: `${SITE_URL.replace(/\/$/, '')}/images/sunlight-logo-2026.jpg`,
       description: 'We Deliver Promises — Residential & Commercial Real Estate Advisors in Gurugram & Sohna.',
       url: SITE_URL,
-      telephone: '+91-9096069560',
+      telephone: '+91-8210025303',
       email: 'sunlightrealtors@gmail.com',
       address: {
         '@type': 'PostalAddress',

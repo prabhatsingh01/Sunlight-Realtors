@@ -24,6 +24,15 @@ const ensureAdminAccount = async () => {
   console.log(`[Seed] Admin login is now ${ADMIN_EMAIL}`);
 };
 
+const OLD_WHATSAPP = '919096069560';
+
+// Listings saved with the old number move to the new one.
+const upgradeWhatsappNumbers = async (pool) => {
+  const number = DEFAULT_SITE_CONTENT.brand.whatsappNumber;
+  await pool.query(`ALTER TABLE properties ALTER COLUMN whatsapp_number SET DEFAULT '${number}'`);
+  await pool.query('UPDATE properties SET whatsapp_number = $1 WHERE whatsapp_number = $2', [number, OLD_WHATSAPP]);
+};
+
 const ensureDatabaseSeeded = async () => {
   const pool = getPool();
   if (pool) {
@@ -33,10 +42,12 @@ const ensureDatabaseSeeded = async () => {
         (SELECT COUNT(*)::int FROM properties) AS prop_count,
         (SELECT COUNT(*)::int FROM site_contents WHERE key = 'main') AS content_count,
         (SELECT brand FROM site_contents WHERE key = 'main' LIMIT 1) AS brand,
-        (SELECT smtp_config FROM site_contents WHERE key = 'main' LIMIT 1) AS smtp_config
-    `, [ADMIN_EMAIL]);
+        (SELECT smtp_config FROM site_contents WHERE key = 'main' LIMIT 1) AS smtp_config,
+        (SELECT COUNT(*)::int FROM properties WHERE whatsapp_number = $2) AS old_whatsapp_count
+    `, [ADMIN_EMAIL, OLD_WHATSAPP]);
     const stats = checkRes.rows[0] || {};
     if (
+      !stats.old_whatsapp_count &&
       stats.admin_count > 0 &&
       stats.prop_count > 0 &&
       stats.content_count > 0 &&
@@ -48,6 +59,7 @@ const ensureDatabaseSeeded = async () => {
   }
 
   await ensureAdminAccount();
+  if (pool) await upgradeWhatsappNumbers(pool);
 
   const existingContent = await SiteContent.getMain();
   if (!existingContent) {

@@ -82,7 +82,7 @@ export const ProjectDetailPage = () => {
   }
 
   const brand = siteContent?.brand || {};
-  const waNum = (property.whatsappNumber || brand.whatsappNumber || '919096069560').replace(/[^0-9]/g, '');
+  const waNum = (property.whatsappNumber || brand.whatsappNumber || '918210025303').replace(/[^0-9]/g, '');
   const waMessage = encodeURIComponent(
     `Hello Sunlight Realtors, I am interested in ${property.title} (${property.location}). Please share details and price list.`
   );

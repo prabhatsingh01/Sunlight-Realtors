@@ -21,7 +21,7 @@ const resolveSmtpSettings = (dbSmtpConfig = {}) => {
   return { host, port, secure, user, pass, fromName, fromEmail, isConfigured };
 };
 
-const sendEmail = async ({ to, subject, html, text, dbSmtpConfig }) => {
+const sendEmail = async ({ to, replyTo, subject, html, text, dbSmtpConfig }) => {
   const cfg = resolveSmtpSettings(dbSmtpConfig);
 
   if (!cfg.isConfigured) {
@@ -37,6 +37,10 @@ const sendEmail = async ({ to, subject, html, text, dbSmtpConfig }) => {
     host: cfg.host,
     port: cfg.port,
     secure: cfg.secure,
+    // fail quickly instead of leaving a website visitor waiting
+    connectionTimeout: 8000,
+    greetingTimeout: 8000,
+    socketTimeout: 10000,
     auth: {
       user: cfg.user,
       pass: cfg.pass,
@@ -46,6 +50,7 @@ const sendEmail = async ({ to, subject, html, text, dbSmtpConfig }) => {
   const info = await transporter.sendMail({
     from: `"${cfg.fromName}" <${cfg.fromEmail}>`,
     to,
+    replyTo,
     subject,
     text,
     html,

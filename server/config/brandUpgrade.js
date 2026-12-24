@@ -7,6 +7,10 @@ const LEGACY_BRAND_VALUES = {
   facebookUrl: ['', 'https://facebook.com'],
   instagramUrl: ['', 'https://instagram.com'],
   youtubeUrl: [undefined],
+  topPhone: ['+91- 909 6069 560', '+91 909 6069 560'],
+  whatsappNumber: ['919096069560'],
+  // it became the main number, so it is no longer listed twice
+  secondaryPhone: ['+91 821 0025 303'],
 };
 
 const upgradeBrand = (brand = {}) => {

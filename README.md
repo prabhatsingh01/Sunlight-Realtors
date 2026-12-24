@@ -1,6 +1,6 @@
 # Sunlight Realtors — Real Estate Web Application & Admin Portal
 
-Full-stack real estate platform for **Sunlight Realtors** (*"We Deliver Promises"*), featuring a public property discovery website, Web3Forms + database-backed enquiry system, dynamic SEO/JSON-LD metadata, and a JWT-protected Admin CMS & Analytics portal powered by **React**, **Express**, and **PostgreSQL**.
+Full-stack real estate platform for **Sunlight Realtors** (*"We Deliver Promises"*), featuring a public property discovery website, database-backed enquiry system with email notifications, dynamic SEO/JSON-LD metadata, and a JWT-protected Admin CMS & Analytics portal powered by **React**, **Express**, and **PostgreSQL**.
 
 ---
 
@@ -12,7 +12,7 @@ Full-stack real estate platform for **Sunlight Realtors** (*"We Deliver Promises
 | **Backend** | Node.js, Express 4, Multer, Nodemailer, Helmet, Compression, CORS |
 | **Database** | PostgreSQL (`pg` driver) — compatible with Neon, Supabase, Render, Railway, or local PostgreSQL (with automatic local JSON fallback when `DATABASE_URL` is not configured) |
 | **Authentication** | JWT (`jsonwebtoken`, HS256) + `bcryptjs` password hashing |
-| **Contact & Email** | Web3Forms API (`ContactPage`) + Nodemailer SMTP replies from `/admin` |
+| **Contact & Email** | Nodemailer SMTP: new enquiry notifications and replies from `/admin` |
 | **Hosting** | Vercel (static Vite build + `/api/index.js` serverless Express handler via `vercel.json`) or single-server Node.js |
 
 ---
@@ -133,7 +133,6 @@ Tables are created automatically in `server/config/schema.js`:
 ### 1. Prerequisites
 - **Node.js** v18+ (tested on Node v26)
 - A **PostgreSQL** database URL (e.g., [Neon](https://neon.tech), [Supabase](https://supabase.com), or local PostgreSQL)
-- A **Web3Forms** access key ([web3forms.com](https://web3forms.com)) for Contact Us email notifications
 
 ### 2. Configure Environment Files
 Copy both example files:
@@ -151,7 +150,6 @@ Update `server/.env`:
 Update `client/.env`:
 - `VITE_API_URL=http://localhost:5000/api`
 - `VITE_SITE_URL=http://localhost:5173`
-- `VITE_WEB3FORMS_ACCESS_KEY=your_web3forms_access_key`
 
 ### 3. Install Dependencies
 ```bash
@@ -199,7 +197,6 @@ Express serves both `/api/*` and the compiled `client/dist/` bundle on `http://l
    - `DATABASE_URL` (your Neon/PostgreSQL URL)
    - `JWT_SECRET`, `JWT_EXPIRES_IN=7d`
    - `ADMIN_NAME`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SITE_URL`
-   - `VITE_WEB3FORMS_ACCESS_KEY`
    - `VITE_API_URL=/api`
    - `SITE_URL`, `VITE_SITE_URL`, `CLIENT_URL` (your `https://<project>.vercel.app` URL)
    - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM_NAME`, `SMTP_FROM_EMAIL`
