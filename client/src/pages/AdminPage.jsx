@@ -122,7 +122,7 @@ export const AdminPage = () => {
         <div className="min-h-screen bg-[#050D24] flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full shadow-2xl overflow-hidden border-t-4 border-[#F39C12]">
             <div className="bg-[#0B1E4B] text-white p-7 text-center">
-              <img src="/images/sunlight-logo.jpg" alt="Sunlight Realtors" className="h-14 mx-auto bg-white p-1.5 rounded mb-3 object-contain" />
+              <img src="/images/sunlight-logo-2026.jpg" alt="Sunlight Realtors" className="h-24 mx-auto bg-white p-1.5 rounded mb-3 object-contain" />
               <h1 className="text-xl font-bold font-heading flex items-center justify-center gap-2">
                 <Lock className="w-4 h-4 text-[#F39C12]" /> Admin Portal Login
               </h1>
@@ -189,7 +189,7 @@ export const AdminPage = () => {
         <header className="bg-[#0B1E4B] text-white border-b-4 border-[#F39C12] px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Link to="/" className="bg-white p-1.5 rounded">
-              <img src="/images/sunlight-logo.jpg" alt="Sunlight Realtors" className="h-8 w-auto object-contain" />
+              <img src="/images/sunlight-logo-2026.jpg" alt="Sunlight Realtors" className="h-12 w-auto bg-white rounded object-contain" />
             </Link>
             <div>
               <h1 className="font-bold text-sm sm:text-base font-heading">Sunlight Admin Console</h1>

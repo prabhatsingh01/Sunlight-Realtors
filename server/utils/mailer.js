@@ -11,7 +11,7 @@ const resolveSmtpSettings = (dbSmtpConfig = {}) => {
   const pass = dbSmtpConfig.pass || process.env.SMTP_PASS || '';
   const fromName = dbSmtpConfig.fromName || process.env.SMTP_FROM_NAME || 'Sunlight Realtors';
   const fromEmail =
-    dbSmtpConfig.fromEmail || process.env.SMTP_FROM_EMAIL || user || 'info@sunlightrealtors.in';
+    dbSmtpConfig.fromEmail || process.env.SMTP_FROM_EMAIL || user || 'sunlightrealtors@gmail.com';
 
   const isConfigured =
     Boolean(host && user && pass) &&

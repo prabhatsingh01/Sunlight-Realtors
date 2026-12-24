@@ -12,7 +12,6 @@ import {
 } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { SeoHead } from '../components/SeoHead';
-import { SectionDivider } from '../components/Layout';
 import { PropertyCard } from '../components/PropertyCard';
 import { getMediaUrl, trackEvent } from '../utils/api';
 
@@ -76,7 +75,6 @@ export const HomePage = ({ isAboutPage = false }) => {
           <h1 className="text-3xl sm:text-5xl font-bold text-[#F39C12] tracking-tight font-heading drop-shadow">
             {hero.heading || 'We Are Sunlight Realtors'}
           </h1>
-          <SectionDivider centered />
           <p className="mt-4 text-sm sm:text-base text-slate-100 leading-relaxed max-w-2xl mx-auto">
             {hero.description}
           </p>
@@ -125,7 +123,6 @@ export const HomePage = ({ isAboutPage = false }) => {
             <h2 className="text-2xl sm:text-4xl font-bold text-[#0B1E4B] leading-tight font-heading">
               {dreams.heading || 'Building Dreams Into Reality Since 2008'}
             </h2>
-            <SectionDivider centered={false} />
             <p className="mt-4 text-sm sm:text-[15px] text-slate-600 leading-relaxed">
               {dreams.description}
             </p>
@@ -207,7 +204,6 @@ export const HomePage = ({ isAboutPage = false }) => {
               <h2 className="text-2xl sm:text-3xl font-bold text-[#0B1E4B] font-heading">
                 {why.heading || 'Why Choose Us'}
               </h2>
-              <SectionDivider centered={false} />
               <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
                 {why.description}
               </p>
@@ -245,8 +241,7 @@ export const HomePage = ({ isAboutPage = false }) => {
                 <h2 className="text-2xl sm:text-3xl font-bold text-[#0B1E4B] font-heading">
                   Featured Projects
                 </h2>
-                <SectionDivider centered={false} />
-                <p className="text-sm text-slate-600">
+                <p className="mt-3 text-sm text-slate-600">
                   Verified residential apartments, builder floors &amp; townships across Gurugram &amp; Sohna.
                 </p>
               </div>
@@ -274,7 +269,6 @@ export const HomePage = ({ isAboutPage = false }) => {
             <h2 className="text-2xl sm:text-4xl font-bold text-[#0B1E4B] font-heading">
               {feedback.heading || 'Clients Feedback'}
             </h2>
-            <SectionDivider centered />
             <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
               {feedback.subtitle}
             </p>

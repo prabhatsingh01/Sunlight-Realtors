@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { Building2, ArrowRight } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { SeoHead } from '../components/SeoHead';
-import { SectionDivider } from '../components/Layout';
 import { trackEvent } from '../utils/api';
 
 export const BuildersPage = () => {
@@ -36,8 +35,7 @@ export const BuildersPage = () => {
       <section className="bg-[#0B1E4B] text-white py-12 border-b-4 border-[#F39C12]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 text-center">
           <h1 className="text-3xl sm:text-4xl font-bold font-heading">Partner Builders &amp; Developers</h1>
-          <SectionDivider centered />
-          <p className="text-sm text-slate-300 max-w-2xl mx-auto">
+          <p className="mt-3 text-sm text-slate-300 max-w-2xl mx-auto">
             We collaborate exclusively with reputed real-estate developers delivering timely possession and verified developments across Gurugram and Sohna.
           </p>
         </div>

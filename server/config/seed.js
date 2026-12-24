@@ -3,6 +3,7 @@ const User = require('../models/User');
 const Property = require('../models/Property');
 const SiteContent = require('../models/SiteContent');
 const { DEFAULT_SITE_CONTENT, DEFAULT_PROPERTIES } = require('./seedData');
+const { upgradeBrand, upgradeSmtpConfig } = require('./brandUpgrade');
 
 const ensureDatabaseSeeded = async () => {
   const pool = getPool();
@@ -12,14 +13,16 @@ const ensureDatabaseSeeded = async () => {
         (SELECT COUNT(*)::int FROM users) AS user_count,
         (SELECT COUNT(*)::int FROM properties) AS prop_count,
         (SELECT COUNT(*)::int FROM site_contents WHERE key = 'main') AS content_count,
-        (SELECT brand->>'logoUrl' FROM site_contents WHERE key = 'main' LIMIT 1) AS logo_url
+        (SELECT brand FROM site_contents WHERE key = 'main' LIMIT 1) AS brand,
+        (SELECT smtp_config FROM site_contents WHERE key = 'main' LIMIT 1) AS smtp_config
     `);
     const stats = checkRes.rows[0] || {};
     if (
       stats.user_count > 0 &&
       stats.prop_count > 0 &&
       stats.content_count > 0 &&
-      stats.logo_url !== '/images/sunlight-logo.svg'
+      !upgradeBrand(stats.brand || {}) &&
+      !upgradeSmtpConfig(stats.smtp_config || {})
     ) {
       return;
     }
@@ -44,14 +47,13 @@ const ensureDatabaseSeeded = async () => {
   if (!existingContent) {
     await SiteContent.createMain(DEFAULT_SITE_CONTENT);
     console.log('[Seed] Default SiteContent seeded into PostgreSQL');
-  } else if (existingContent.brand?.logoUrl === '/images/sunlight-logo.svg') {
-    await SiteContent.upsertMain({
-      brand: {
-        ...existingContent.brand,
-        logoUrl: DEFAULT_SITE_CONTENT.brand.logoUrl,
-      },
-    });
-    console.log('[Seed] Updated SiteContent brand logo to new logo asset');
+  } else {
+    const brand = upgradeBrand(existingContent.brand);
+    const smtpConfig = upgradeSmtpConfig(existingContent.smtpConfig);
+    if (brand || smtpConfig) {
+      await SiteContent.upsertMain({ ...(brand && { brand }), ...(smtpConfig && { smtpConfig }) });
+      console.log('[Seed] Updated SiteContent brand logo and contact details');
+    }
   }
 
   const propCount = await Property.count();

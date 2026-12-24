@@ -3,14 +3,15 @@ const DEFAULT_SITE_CONTENT = {
   brand: {
     name: 'Sunlight Realtors',
     tagline: 'We Deliver Promises',
-    logoUrl: '/images/sunlight-logo.jpg',
-    topEmail: 'info@sunlightrealtors.in',
+    logoUrl: '/images/sunlight-logo-2026.jpg',
+    topEmail: 'sunlightrealtors@gmail.com',
     topPhone: '+91- 909 6069 560',
     secondaryPhone: '+91 821 0025 303',
     address: 'Address -1214 Sec 52 Gurugram',
     whatsappNumber: '919096069560',
-    facebookUrl: 'https://facebook.com',
-    instagramUrl: 'https://instagram.com',
+    facebookUrl: 'https://www.facebook.com/share/1Dp5iRdyax/',
+    instagramUrl: 'https://www.instagram.com/sunlightrealtors?knvt=czRueWd3eTZ5d2N5',
+    youtubeUrl: 'https://youtube.com/@sunlightrealtors006?si=YJzN3duAcsbu7_uV',
     linkedinUrl: 'https://linkedin.com',
   },
   homeHero: {
@@ -212,7 +213,7 @@ const DEFAULT_SITE_CONTENT = {
     user: '',
     pass: '',
     fromName: 'Sunlight Realtors',
-    fromEmail: 'info@sunlightrealtors.in',
+    fromEmail: 'sunlightrealtors@gmail.com',
   },
 };
 

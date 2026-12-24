@@ -9,19 +9,12 @@ import {
   MapPin,
   Facebook,
   Instagram,
+  Youtube,
   Linkedin,
   ShieldCheck,
 } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
-
-export const SectionDivider = ({ centered = true }) => (
-  <div className={`flex items-center gap-2 my-3 ${centered ? 'justify-center' : 'justify-start'}`}>
-    <span className="inline-flex items-center justify-center w-5 h-5 border border-[#F39C12]/60 text-[#F39C12] text-xs font-bold leading-none rounded-sm">
-      +
-    </span>
-    <span className="h-[2px] w-24 border-b-2 border-dashed border-[#F39C12]/70" />
-  </div>
-);
+import { DEFAULT_LOGO, getLogoUrl } from '../utils/brand';
 
 export const Layout = ({ children }) => {
   const { siteContent } = useSite();
@@ -32,13 +25,14 @@ export const Layout = ({ children }) => {
 
   const brand = siteContent?.brand || {
     name: 'Sunlight Realtors',
-    logoUrl: '/images/sunlight-logo.jpg',
-    topEmail: 'info@sunlightrealtors.in',
+    logoUrl: DEFAULT_LOGO,
+    topEmail: 'sunlightrealtors@gmail.com',
     topPhone: '+91- 909 6069 560',
     secondaryPhone: '+91 821 0025 303',
     address: 'Address -1214 Sec 52 Gurugram',
-    facebookUrl: 'https://facebook.com',
-    instagramUrl: 'https://instagram.com',
+    facebookUrl: 'https://www.facebook.com/share/1Dp5iRdyax/',
+    instagramUrl: 'https://www.instagram.com/sunlightrealtors?knvt=czRueWd3eTZ5d2N5',
+    youtubeUrl: 'https://youtube.com/@sunlightrealtors006?si=YJzN3duAcsbu7_uV',
     linkedinUrl: 'https://linkedin.com',
   };
 
@@ -91,6 +85,15 @@ export const Layout = ({ children }) => {
             >
               <Instagram className="w-3.5 h-3.5" />
             </a>
+            <a
+              href={brand.youtubeUrl || 'https://youtube.com/@sunlightrealtors006?si=YJzN3duAcsbu7_uV'}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Sunlight Realtors YouTube"
+              className="w-6 h-6 rounded-full bg-white/10 hover:bg-[#F39C12] flex items-center justify-center transition-colors"
+            >
+              <Youtube className="w-3.5 h-3.5" />
+            </a>
             <Link
               to="/admin"
               className="ml-2 text-[11px] uppercase tracking-wider px-2 py-0.5 rounded bg-white/10 hover:bg-[#F39C12] text-white/90 hover:text-white transition-colors inline-flex items-center gap-1"
@@ -104,12 +107,12 @@ export const Layout = ({ children }) => {
 
       {/* Main White Sticky Navbar */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-24 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center shrink-0">
             <img
-              src={brand.logoUrl && brand.logoUrl !== '/images/sunlight-logo.svg' ? brand.logoUrl : '/images/sunlight-logo.jpg'}
+              src={getLogoUrl(brand.logoUrl)}
               alt="Sunlight Realtors - We Deliver Promises"
-              className="h-14 w-auto object-contain"
+              className="h-20 w-auto object-contain"
             />
           </Link>
 
@@ -259,9 +262,9 @@ export const Layout = ({ children }) => {
             <div>
               <div className="inline-block bg-white rounded-md p-3 mb-4 shadow-md">
                 <img
-                  src={brand.logoUrl && brand.logoUrl !== '/images/sunlight-logo.svg' ? brand.logoUrl : '/images/sunlight-logo.jpg'}
+                  src={getLogoUrl(brand.logoUrl)}
                   alt="Sunlight Realtors"
-                  className="h-12 w-auto object-contain"
+                  className="h-24 w-auto object-contain"
                 />
               </div>
               <p className="text-sm text-slate-300 leading-relaxed mb-5">
@@ -286,6 +289,15 @@ export const Layout = ({ children }) => {
                   className="w-9 h-9 rounded-full bg-[#162F6A] hover:bg-[#F39C12] flex items-center justify-center transition-colors"
                 >
                   <Instagram className="w-4 h-4" />
+                </a>
+                <a
+                  href={brand.youtubeUrl || 'https://youtube.com/@sunlightrealtors006?si=YJzN3duAcsbu7_uV'}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="YouTube"
+                  className="w-9 h-9 rounded-full bg-[#162F6A] hover:bg-[#F39C12] flex items-center justify-center transition-colors"
+                >
+                  <Youtube className="w-4 h-4" />
                 </a>
                 <a
                   href={brand.linkedinUrl || '#'}

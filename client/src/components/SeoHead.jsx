@@ -59,11 +59,11 @@ export const SeoHead = ({
       '@context': 'https://schema.org',
       '@type': ['RealEstateAgent', 'LocalBusiness'],
       name: 'Sunlight Realtors',
-      logo: `${SITE_URL.replace(/\/$/, '')}/images/sunlight-logo.jpg`,
+      logo: `${SITE_URL.replace(/\/$/, '')}/images/sunlight-logo-2026.jpg`,
       description: 'We Deliver Promises — Residential & Commercial Real Estate Advisors in Gurugram & Sohna.',
       url: SITE_URL,
       telephone: '+91-9096069560',
-      email: 'info@sunlightrealtors.in',
+      email: 'sunlightrealtors@gmail.com',
       address: {
         '@type': 'PostalAddress',
         streetAddress: '1214 Sec 52',
@@ -72,6 +72,11 @@ export const SeoHead = ({
         addressCountry: 'IN',
       },
       foundingDate: '2008',
+      sameAs: [
+        'https://www.facebook.com/share/1Dp5iRdyax/',
+        'https://www.instagram.com/sunlightrealtors?knvt=czRueWd3eTZ5d2N5',
+        'https://youtube.com/@sunlightrealtors006?si=YJzN3duAcsbu7_uV',
+      ],
     };
 
     const schemasToMount = [baseOrganization];

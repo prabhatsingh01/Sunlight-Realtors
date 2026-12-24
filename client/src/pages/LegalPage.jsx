@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
 import { SeoHead } from '../components/SeoHead';
-import { SectionDivider } from '../components/Layout';
 import { useSite } from '../context/SiteContext';
 import { trackEvent } from '../utils/api';
 
@@ -25,7 +24,6 @@ export const LegalPage = ({ type = 'terms' }) => {
           <h1 className="text-3xl sm:text-4xl font-bold font-heading">
             {isTerms ? 'Terms & Conditions' : 'Privacy Policy'}
           </h1>
-          <SectionDivider centered />
         </div>
       </section>
 
@@ -52,8 +50,8 @@ export const LegalPage = ({ type = 'terms' }) => {
               <h2 className="text-lg font-bold text-[#0B1E4B] font-heading">2. Communication &amp; Data Protection</h2>
               <p>
                 We do not sell or rent client contact information to unrelated third parties. For privacy requests or data removal, write to{' '}
-                <a href="mailto:info@sunlightrealtors.in" className="text-[#F39C12] underline">
-                  info@sunlightrealtors.in
+                <a href="mailto:sunlightrealtors@gmail.com" className="text-[#F39C12] underline">
+                  sunlightrealtors@gmail.com
                 </a>
                 .
               </p>

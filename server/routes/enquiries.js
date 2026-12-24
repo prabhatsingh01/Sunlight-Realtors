@@ -157,7 +157,7 @@ router.post('/:id/reply', protectAdmin, async (req, res) => {
           <hr style="margin: 24px 0; border: none; border-top: 1px solid #E5E7EB;" />
           <p style="font-size: 12px; color: #64748B;">
             Sunlight Realtors | 1214 Sec 52 Gurugram<br/>
-            Phone: +91 909 6069 560 | Email: info@sunlightrealtors.in
+            Phone: +91 909 6069 560 | Email: sunlightrealtors@gmail.com
           </p>
         </div>
       </div>
@@ -166,7 +166,7 @@ router.post('/:id/reply', protectAdmin, async (req, res) => {
     const mailResult = await sendEnquiryReplyEmail({
       to: enquiry.email,
       subject,
-      text: `Dear ${enquiry.fullName},\n\n${body}\n\nRegards,\nSunlight Realtors\n+91 909 6069 560 | info@sunlightrealtors.in`,
+      text: `Dear ${enquiry.fullName},\n\n${body}\n\nRegards,\nSunlight Realtors\n+91 909 6069 560 | sunlightrealtors@gmail.com`,
       html: htmlBody,
       dbSmtpConfig,
     });

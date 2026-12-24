@@ -3,7 +3,6 @@ import { useSearchParams, Link } from 'react-router-dom';
 import { Search, SlidersHorizontal, X, ArrowLeftRight } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { SeoHead } from '../components/SeoHead';
-import { SectionDivider } from '../components/Layout';
 import { PropertyCard } from '../components/PropertyCard';
 import { trackEvent } from '../utils/api';
 
@@ -116,8 +115,7 @@ export const FeatureProjectsPage = () => {
       <section className="bg-[#0B1E4B] text-white py-12 border-b-4 border-[#F39C12]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 text-center">
           <h1 className="text-3xl sm:text-4xl font-bold font-heading">Feature Projects</h1>
-          <SectionDivider centered />
-          <p className="text-sm text-slate-300 max-w-2xl mx-auto">
+          <p className="mt-3 text-sm text-slate-300 max-w-2xl mx-auto">
             Explore carefully verified luxury floors, residential apartments, and new-launch townships across Gurugram, Manesar &amp; Sohna.
           </p>
         </div>

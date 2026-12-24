@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { api, getMediaUrl, trackEvent } from '../utils/api';
 import { useSite } from '../context/SiteContext';
+import { getLogoUrl } from '../utils/brand';
 import { SeoHead } from '../components/SeoHead';
 import { PropertyCard } from '../components/PropertyCard';
 import { EnquiryModal } from '../components/EnquiryModal';
@@ -138,9 +139,9 @@ export const ProjectDetailPage = () => {
           <div className="flex items-start sm:items-center gap-5">
             <div className="bg-white border border-slate-200 rounded-md p-2.5 shadow-sm shrink-0 hidden sm:block">
               <img
-                src={brand.logoUrl && brand.logoUrl !== '/images/sunlight-logo.svg' ? brand.logoUrl : '/images/sunlight-logo.jpg'}
+                src={getLogoUrl(brand.logoUrl)}
                 alt="Sunlight Realtors"
-                className="h-12 w-auto object-contain"
+                className="h-20 w-auto object-contain"
               />
             </div>
             <div>

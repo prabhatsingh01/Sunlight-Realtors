@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Phone, Mail, MapPin, Facebook, Instagram, CheckCircle2, Loader2 } from 'lucide-react';
+import { Phone, Mail, MapPin, Facebook, Instagram, Youtube, CheckCircle2, Loader2 } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { SeoHead } from '../components/SeoHead';
-import { SectionDivider } from '../components/Layout';
 import { api, getMediaUrl, trackEvent } from '../utils/api';
 
 export const ContactPage = () => {
@@ -114,7 +113,6 @@ export const ContactPage = () => {
           <h1 className="text-3xl sm:text-5xl font-bold text-[#F39C12] font-heading">
             {contact.heroHeading || 'We want to hear from you!'}
           </h1>
-          <SectionDivider centered />
           <p className="mt-3 text-sm sm:text-base text-slate-100 leading-relaxed">
             {contact.heroDescription ||
               "Your journey to finding the perfect property starts with a conversation. Whether you have questions, need guidance, or are ready to explore, we're here to help every step of the way."}
@@ -148,8 +146,8 @@ export const ContactPage = () => {
                     <span className="w-9 h-9 rounded-full bg-[#FEF3E2] text-[#F39C12] flex items-center justify-center shrink-0">
                       <Mail className="w-4 h-4" />
                     </span>
-                    <a href={`mailto:${brand.topEmail || 'info@sunlightrealtors.in'}`} className="hover:text-[#F39C12]">
-                      {brand.topEmail || 'info@sunlightrealtors.in'}
+                    <a href={`mailto:${brand.topEmail || 'sunlightrealtors@gmail.com'}`} className="hover:text-[#F39C12]">
+                      {brand.topEmail || 'sunlightrealtors@gmail.com'}
                     </a>
                   </div>
                   <div className="flex items-center gap-3">
@@ -181,6 +179,15 @@ export const ContactPage = () => {
                     className="w-9 h-9 rounded-md bg-[#F39C12] hover:bg-[#D9820B] text-white flex items-center justify-center transition-colors"
                   >
                     <Instagram className="w-4 h-4" />
+                  </a>
+                  <a
+                    href={brand.youtubeUrl || 'https://youtube.com/@sunlightrealtors006?si=YJzN3duAcsbu7_uV'}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="YouTube"
+                    className="w-9 h-9 rounded-md bg-[#F39C12] hover:bg-[#D9820B] text-white flex items-center justify-center transition-colors"
+                  >
+                    <Youtube className="w-4 h-4" />
                   </a>
                 </div>
               </div>
