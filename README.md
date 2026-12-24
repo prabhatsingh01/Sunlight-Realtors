@@ -145,7 +145,7 @@ cp client/.env.example client/.env
 Update `server/.env`:
 - `DATABASE_URL` — PostgreSQL connection string (`postgresql://...`)
 - `JWT_SECRET` — strong random secret string
-- `ADMIN_EMAIL` / `ADMIN_PASSWORD` — initial `/admin` login credentials
+- Admin login email is fixed to `sunlightrealtors@gmail.com`. Sign-in needs an emailed one-time code, so the `SMTP_*` variables must be set.
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM_EMAIL` — optional SMTP credentials for replying to enquiries from `/admin`
 
 Update `client/.env`:
@@ -198,7 +198,7 @@ Express serves both `/api/*` and the compiled `client/dist/` bundle on `http://l
 3. Add Environment Variables in **Vercel → Project Settings → Environment Variables**:
    - `DATABASE_URL` (your Neon/PostgreSQL URL)
    - `JWT_SECRET`, `JWT_EXPIRES_IN=7d`
-   - `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`
+   - `ADMIN_NAME`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SITE_URL`
    - `VITE_WEB3FORMS_ACCESS_KEY`
    - `VITE_API_URL=/api`
    - `SITE_URL`, `VITE_SITE_URL`, `CLIENT_URL` (your `https://<project>.vercel.app` URL)

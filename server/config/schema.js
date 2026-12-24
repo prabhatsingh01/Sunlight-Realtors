@@ -11,6 +11,16 @@ const initSchema = async (pool) => {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 
+    CREATE TABLE IF NOT EXISTS auth_codes (
+      user_id TEXT NOT NULL,
+      purpose TEXT NOT NULL CHECK (purpose IN ('otp', 'reset')),
+      code_hash TEXT NOT NULL,
+      expires_at TIMESTAMPTZ NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (user_id, purpose)
+    );
+
     CREATE TABLE IF NOT EXISTS properties (
       id TEXT PRIMARY KEY,
       title TEXT NOT NULL,

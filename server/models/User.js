@@ -75,6 +75,10 @@ const updatePassword = async (id, newPassword) => {
   return mapUserRow(res.rows[0]);
 };
 
+const updateEmail = async (id, email) => {
+  await getPool().query('UPDATE users SET email = $1, updated_at = NOW() WHERE id = $2', [email, id]);
+};
+
 const comparePassword = async (candidatePassword, hashedPassword) => {
   return bcrypt.compare(candidatePassword, hashedPassword);
 };
@@ -85,5 +89,6 @@ module.exports = {
   create,
   updateLastLogin,
   updatePassword,
+  updateEmail,
   comparePassword,
 };

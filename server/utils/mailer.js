@@ -21,7 +21,7 @@ const resolveSmtpSettings = (dbSmtpConfig = {}) => {
   return { host, port, secure, user, pass, fromName, fromEmail, isConfigured };
 };
 
-const sendEnquiryReplyEmail = async ({ to, subject, html, text, dbSmtpConfig }) => {
+const sendEmail = async ({ to, subject, html, text, dbSmtpConfig }) => {
   const cfg = resolveSmtpSettings(dbSmtpConfig);
 
   if (!cfg.isConfigured) {
@@ -58,4 +58,4 @@ const sendEnquiryReplyEmail = async ({ to, subject, html, text, dbSmtpConfig }) 
   };
 };
 
-module.exports = { resolveSmtpSettings, sendEnquiryReplyEmail };
+module.exports = { resolveSmtpSettings, sendEmail, sendEnquiryReplyEmail: sendEmail };

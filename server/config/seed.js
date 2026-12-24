@@ -4,21 +4,40 @@ const Property = require('../models/Property');
 const SiteContent = require('../models/SiteContent');
 const { DEFAULT_SITE_CONTENT, DEFAULT_PROPERTIES } = require('./seedData');
 const { upgradeBrand, upgradeSmtpConfig } = require('./brandUpgrade');
+const { ADMIN_EMAIL, INITIAL_ADMIN_PASSWORD, LEGACY_ADMIN_EMAIL } = require('./adminAccount');
+
+// Creates the admin login, or moves the old default account over to it (once).
+const ensureAdminAccount = async () => {
+  if (await User.findByEmail(ADMIN_EMAIL)) return;
+  const legacy = await User.findByEmail(LEGACY_ADMIN_EMAIL);
+  if (legacy) {
+    await User.updateEmail(legacy.id, ADMIN_EMAIL);
+    await User.updatePassword(legacy.id, INITIAL_ADMIN_PASSWORD);
+  } else {
+    await User.create({
+      name: process.env.ADMIN_NAME || 'Sunlight Admin',
+      email: ADMIN_EMAIL,
+      password: INITIAL_ADMIN_PASSWORD,
+      role: 'admin',
+    });
+  }
+  console.log(`[Seed] Admin login is now ${ADMIN_EMAIL}`);
+};
 
 const ensureDatabaseSeeded = async () => {
   const pool = getPool();
   if (pool) {
     const checkRes = await pool.query(`
       SELECT
-        (SELECT COUNT(*)::int FROM users) AS user_count,
+        (SELECT COUNT(*)::int FROM users WHERE email = $1) AS admin_count,
         (SELECT COUNT(*)::int FROM properties) AS prop_count,
         (SELECT COUNT(*)::int FROM site_contents WHERE key = 'main') AS content_count,
         (SELECT brand FROM site_contents WHERE key = 'main' LIMIT 1) AS brand,
         (SELECT smtp_config FROM site_contents WHERE key = 'main' LIMIT 1) AS smtp_config
-    `);
+    `, [ADMIN_EMAIL]);
     const stats = checkRes.rows[0] || {};
     if (
-      stats.user_count > 0 &&
+      stats.admin_count > 0 &&
       stats.prop_count > 0 &&
       stats.content_count > 0 &&
       !upgradeBrand(stats.brand || {}) &&
@@ -28,20 +47,7 @@ const ensureDatabaseSeeded = async () => {
     }
   }
 
-  const adminEmail = (process.env.ADMIN_EMAIL || 'admin@sunlightrealtors.in').toLowerCase().trim();
-  const adminPassword = process.env.ADMIN_PASSWORD || 'ChangeMe@2026!';
-  const adminName = process.env.ADMIN_NAME || 'Sunlight Admin';
-
-  const existingAdmin = await User.findByEmail(adminEmail);
-  if (!existingAdmin) {
-    await User.create({
-      name: adminName,
-      email: adminEmail,
-      password: adminPassword,
-      role: 'admin',
-    });
-    console.log(`[Seed] Default admin created for ${adminEmail}`);
-  }
+  await ensureAdminAccount();
 
   const existingContent = await SiteContent.getMain();
   if (!existingContent) {

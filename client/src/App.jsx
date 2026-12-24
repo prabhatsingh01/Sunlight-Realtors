@@ -26,6 +26,10 @@ const AdminPage = lazy(() =>
   import('./pages/AdminPage').then((m) => ({ default: m.AdminPage }))
 );
 
+const ResetPasswordPage = lazy(() =>
+  import('./components/admin/AdminAuth').then((m) => ({ default: m.ResetPasswordPage }))
+);
+
 const RouteFallback = () => (
   <div className="min-h-[55vh] flex items-center justify-center">
     <div className="w-8 h-8 border-4 border-[#0B1E4B]/20 border-t-[#F39C12] rounded-full animate-spin" />
@@ -39,6 +43,7 @@ export function App() {
         <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="/admin" element={<AdminPage />} />
+            <Route path="/admin/reset-password" element={<ResetPasswordPage />} />
             <Route
               path="/"
               element={

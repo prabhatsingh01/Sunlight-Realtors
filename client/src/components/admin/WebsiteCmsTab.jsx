@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { PasswordInput } from '../PasswordInput';
 import { Save, Loader2, CheckCircle2, Upload } from 'lucide-react';
 import { api } from '../../utils/api';
 
@@ -237,8 +238,7 @@ export const WebsiteCmsTab = ({ onSiteUpdated }) => {
           </div>
           <div>
             <label className="block font-semibold mb-1">SMTP Password / App Password</label>
-            <input
-              type="password"
+            <PasswordInput
               value={content.smtpConfig?.pass || ''}
               onChange={(e) => setContent({ ...content, smtpConfig: { ...content.smtpConfig, pass: e.target.value } })}
               placeholder="Enter SMTP password"

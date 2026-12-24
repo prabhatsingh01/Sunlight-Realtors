@@ -3,14 +3,13 @@ const path = require('path');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const { DEFAULT_SITE_CONTENT, DEFAULT_PROPERTIES } = require('./seedData');
+const { ADMIN_EMAIL, INITIAL_ADMIN_PASSWORD, LEGACY_ADMIN_EMAIL } = require('./adminAccount');
 
 const STORE_PATH = process.env.VERCEL
   ? path.join('/tmp', '.runtime-fallback.json')
   : path.join(__dirname, '.runtime-fallback.json');
 
 const initStoreData = () => {
-  const adminEmail = (process.env.ADMIN_EMAIL || 'admin@sunlightrealtors.in').toLowerCase().trim();
-  const adminPassword = process.env.ADMIN_PASSWORD || 'ChangeMe@2026!';
   const adminName = process.env.ADMIN_NAME || 'Sunlight Admin';
 
   const initialProperties = DEFAULT_PROPERTIES.map((p, idx) => ({
@@ -54,8 +53,8 @@ const initStoreData = () => {
       {
         _id: 'admin-local-1',
         name: adminName,
-        email: adminEmail,
-        passwordHash: bcrypt.hashSync(adminPassword, 10),
+        email: ADMIN_EMAIL,
+        passwordHash: bcrypt.hashSync(INITIAL_ADMIN_PASSWORD, 10),
         role: 'admin',
         lastLoginAt: null,
       },
@@ -67,6 +66,16 @@ const initStoreData = () => {
   };
 };
 
+// Stores written before the admin login changed still hold the old account.
+const upgradeAdmin = (store) => {
+  if (store.users.some((u) => u.email === ADMIN_EMAIL)) return store;
+  const user = store.users.find((u) => u.email === LEGACY_ADMIN_EMAIL) || store.users[0];
+  user.email = ADMIN_EMAIL;
+  user.passwordHash = bcrypt.hashSync(INITIAL_ADMIN_PASSWORD, 10);
+  fs.writeFileSync(STORE_PATH, JSON.stringify(store, null, 2), 'utf8');
+  return store;
+};
+
 const readStore = () => {
   if (!fs.existsSync(STORE_PATH)) {
     const initial = initStoreData();
@@ -74,7 +83,7 @@ const readStore = () => {
     return initial;
   }
   try {
-    return JSON.parse(fs.readFileSync(STORE_PATH, 'utf8'));
+    return upgradeAdmin(JSON.parse(fs.readFileSync(STORE_PATH, 'utf8')));
   } catch {
     const reset = initStoreData();
     fs.writeFileSync(STORE_PATH, JSON.stringify(reset, null, 2), 'utf8');

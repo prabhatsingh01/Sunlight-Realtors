@@ -96,25 +96,27 @@ export const HomePage = ({ isAboutPage = false }) => {
       </section>
 
       {/* 3 Floating Overlapping Vision / Goals / Mission Cards */}
-      <section className="relative z-20 -mt-16 sm:-mt-20 px-4 sm:px-6">
-        <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6">
-          {pillars.map((item) => {
-            const IconComp = PILLAR_ICONS[item.icon] || Target;
-            return (
-              <div
-                key={item.id || item.title}
-                className="bg-white rounded-md border border-slate-100 shadow-xl p-7 text-center hover:-translate-y-1 transition-transform"
-              >
-                <div className="w-16 h-16 mx-auto rounded-full bg-[#FEF3E2] flex items-center justify-center text-[#F39C12] mb-4">
-                  <IconComp className="w-8 h-8" strokeWidth={1.8} />
+      {pillars.length > 0 && (
+        <section className="relative z-20 -mt-16 sm:-mt-20 px-4 sm:px-6">
+          <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6">
+            {pillars.map((item) => {
+              const IconComp = PILLAR_ICONS[item.icon] || Target;
+              return (
+                <div
+                  key={item.id || item.title}
+                  className="bg-white rounded-md border border-slate-100 shadow-xl p-7 text-center hover:-translate-y-1 transition-transform"
+                >
+                  <div className="w-16 h-16 mx-auto rounded-full bg-[#FEF3E2] flex items-center justify-center text-[#F39C12] mb-4">
+                    <IconComp className="w-8 h-8" strokeWidth={1.8} />
+                  </div>
+                  <h2 className="text-xl font-bold text-[#0B1E4B] font-heading">{item.title}</h2>
+                  <p className="mt-2.5 text-sm text-slate-600 leading-relaxed">{item.description}</p>
                 </div>
-                <h2 className="text-xl font-bold text-[#0B1E4B] font-heading">{item.title}</h2>
-                <p className="mt-2.5 text-sm text-slate-600 leading-relaxed">{item.description}</p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Building Dreams Into Reality Since 2008 */}
       <section className="py-16 sm:py-20 bg-white">

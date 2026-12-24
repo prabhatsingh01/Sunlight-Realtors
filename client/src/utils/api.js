@@ -7,7 +7,7 @@ const isBrowserLocalhost =
 const API_BASE =
   !rawApiBase || (!isBrowserLocalhost && rawApiBase.includes('localhost'))
     ? '/api'
-    : rawApiBase.replace(/\/$/, '');
+    : `${rawApiBase.replace(/\/+$/, '').replace(/\/api$/, '')}/api`; // the server only answers under /api
 
 export const api = axios.create({
   baseURL: API_BASE,
@@ -26,7 +26,7 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const reqUrl = error.config?.url || '';
-    if (error.response?.status === 401 && !reqUrl.includes('/auth/login')) {
+    if (error.response?.status === 401 && !reqUrl.includes('/auth/login') && !reqUrl.includes('/auth/verify-otp')) {
       localStorage.removeItem('sunlight_admin_token');
     }
     return Promise.reject(error);

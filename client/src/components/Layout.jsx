@@ -48,9 +48,9 @@ export const Layout = ({ children }) => {
   return (
     <div className="min-h-screen flex flex-col bg-white text-[#1E293B] overflow-x-hidden">
       {/* Top Navy Utility Bar */}
-      <div className="bg-[#0B1E4B] text-white text-xs sm:text-[13px] py-2 border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+      <div className="bg-[#0B1E4B] text-white text-xs sm:text-[13px] py-1.5 sm:py-2 border-b border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-center sm:justify-between gap-1.5 sm:gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 sm:gap-6">
             <a
               href={`mailto:${brand.topEmail}`}
               className="inline-flex items-center gap-2 hover:text-[#F39C12] transition-colors"
@@ -107,12 +107,12 @@ export const Layout = ({ children }) => {
 
       {/* Main White Sticky Navbar */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-24 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-24 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center shrink-0">
             <img
               src={getLogoUrl(brand.logoUrl)}
               alt="Sunlight Realtors - We Deliver Promises"
-              className="h-20 w-auto object-contain"
+              className="h-14 sm:h-20 w-auto object-contain"
             />
           </Link>
 
@@ -264,7 +264,7 @@ export const Layout = ({ children }) => {
                 <img
                   src={getLogoUrl(brand.logoUrl)}
                   alt="Sunlight Realtors"
-                  className="h-24 w-auto object-contain"
+                  className="h-20 sm:h-24 w-auto object-contain"
                 />
               </div>
               <p className="text-sm text-slate-300 leading-relaxed mb-5">
