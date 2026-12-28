@@ -14,13 +14,22 @@ export const toEmbedUrl = (url) => {
   return url;
 };
 
+// Autoplay inside the page, without iOS jumping to its own full screen player.
+const playerUrl = (url) => {
+  const embed = toEmbedUrl(url);
+  return `${embed}${embed.includes('?') ? '&' : '?'}autoplay=1&playsinline=1&rel=0`;
+};
+
 export const VideoPlayer = ({ video, onClose }) => {
   const [state, setState] = useState('loading');
   const file = isVideoFile(video.url);
+  // Width over height. Shorts are upright; uploaded files report their own shape once loaded.
+  const [ratio, setRatio] = useState(/youtube\.com\/shorts\//.test(video.url) ? 9 / 16 : 16 / 9);
 
   return (
-    <Modal title={video.title || 'Walkthrough Video'} onClose={onClose} className="max-w-4xl" bodyClassName="bg-black">
-      <div className="relative aspect-video w-full">
+    <Modal title={video.title || 'Walkthrough Video'} onClose={onClose} className={ratio < 1 ? 'max-w-md' : 'max-w-4xl'} bodyClassName="bg-black">
+      {/* As large as the screen allows without cropping or black bars */}
+      <div className="relative mx-auto" style={{ aspectRatio: ratio, width: `min(100%, calc(75vh * ${ratio}))` }}>
         {state === 'loading' && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
             <Loader2 className="w-10 h-10 text-white animate-spin" aria-label="Loading video" />
@@ -41,6 +50,12 @@ export const VideoPlayer = ({ video, onClose }) => {
             controls
             autoPlay
             playsInline
+            onLoadedMetadata={(e) => {
+              const { videoWidth, videoHeight } = e.currentTarget;
+              if (videoWidth && videoHeight) setRatio(videoWidth / videoHeight);
+              // phones may wait for a tap before loading more, so stop the spinner here
+              setState('ready');
+            }}
             onLoadedData={() => setState('ready')}
             onWaiting={() => setState('loading')}
             onPlaying={() => setState('ready')}
@@ -51,7 +66,11 @@ export const VideoPlayer = ({ video, onClose }) => {
         ) : (
           <iframe
             title={video.title || 'Walkthrough video'}
-            src={toEmbedUrl(video.url)}
+            src={playerUrl(video.url)}
+            // YouTube refuses to play (error 153) when it is not told which site is asking
+            referrerPolicy="strict-origin-when-cross-origin"
+            // no allow-popups, so tapping the player's logo or title cannot leave this site
+            sandbox="allow-scripts allow-same-origin allow-presentation"
             onLoad={() => setState('ready')}
             className="w-full h-full border-0"
             allow="autoplay; fullscreen; picture-in-picture"

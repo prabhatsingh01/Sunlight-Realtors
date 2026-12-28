@@ -3,12 +3,12 @@ import {
   Eye,
   Building2,
   Mail,
-  MessageCircle,
   Download,
   TrendingUp,
   Database,
   RefreshCw,
 } from 'lucide-react';
+import { WhatsAppIcon } from '../WhatsAppIcon';
 
 export const AnalyticsTab = ({ analytics, dbStatus, onReconnectDb, reconnecting }) => {
   if (!analytics) {
@@ -23,7 +23,7 @@ export const AnalyticsTab = ({ analytics, dbStatus, onReconnectDb, reconnecting 
     { label: 'Total Page Views', value: kpis.totalPageViews ?? 0, icon: Eye, color: 'bg-amber-50 text-[#F39C12]' },
     { label: 'Property Views', value: kpis.totalPropertyViews ?? 0, icon: TrendingUp, color: 'bg-cyan-50 text-cyan-700' },
     { label: 'Total Enquiries', value: kpis.totalEnquiries ?? 0, icon: Mail, color: 'bg-emerald-50 text-emerald-700' },
-    { label: 'WhatsApp Clicks', value: kpis.totalWhatsappClicks ?? 0, icon: MessageCircle, color: 'bg-green-50 text-green-700' },
+    { label: 'WhatsApp Clicks', value: kpis.totalWhatsappClicks ?? 0, icon: WhatsAppIcon, color: 'bg-green-50 text-green-700' },
     { label: 'Floorplan Requests', value: kpis.totalFloorplanRequests ?? 0, icon: Download, color: 'bg-purple-50 text-purple-700' },
   ];
 

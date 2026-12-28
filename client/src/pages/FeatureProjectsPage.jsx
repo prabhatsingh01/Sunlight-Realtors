@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams, useLocation, Navigate, Link } from 'react-router-dom';
 import { Search, SlidersHorizontal, X, ArrowLeftRight } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { SeoHead } from '../components/SeoHead';
@@ -7,8 +7,19 @@ import { PropertyCard } from '../components/PropertyCard';
 import { trackEvent } from '../utils/api';
 import { isPlot, plotDisplay } from '../utils/units';
 
-export const FeatureProjectsPage = () => {
+// /feature-projects lists only what the admin chose; /all-projects is the full catalogue.
+export const FeatureProjectsPage = ({ showAll = false }) => {
   const { properties, siteContent, loading, compareList, toggleCompare, areaUnit } = useSite();
+  const { search: query } = useLocation();
+  const listed = useMemo(() => {
+    if (showAll) return properties || [];
+    return (properties || [])
+      .filter((p) => p.featured && p.featuredVisible !== false)
+      .sort((a, b) => (a.featuredOrder || 0) - (b.featuredOrder || 0))
+      .slice(0, siteContent?.featuredSettings?.maxItems || 6);
+  }, [showAll, properties, siteContent]);
+  const path = showAll ? '/all-projects' : '/feature-projects';
+  const heading = showAll ? 'All Projects' : siteContent?.pageText?.projectsBannerTitle || 'Feature Projects';
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [location, setLocation] = useState(searchParams.get('location') || 'All');
@@ -46,22 +57,22 @@ export const FeatureProjectsPage = () => {
   }, [siteContent]);
 
   const statuses = useMemo(() => {
-    const set = new Set((properties || []).map((p) => p.status).filter(Boolean));
+    const set = new Set(listed.map((p) => p.status).filter(Boolean));
     return ['All', ...Array.from(set)];
-  }, [properties]);
+  }, [listed]);
 
   const builders = useMemo(() => {
-    const set = new Set((properties || []).map((p) => p.builder).filter(Boolean));
+    const set = new Set(listed.map((p) => p.builder).filter(Boolean));
     return ['All', ...Array.from(set)];
-  }, [properties]);
+  }, [listed]);
 
   const locations = useMemo(
-    () => ['All', ...[...new Set((properties || []).map((p) => p.location).filter(Boolean))].sort()],
-    [properties]
+    () => ['All', ...[...new Set(listed.map((p) => p.location).filter(Boolean))].sort()],
+    [listed]
   );
 
   const filtered = useMemo(() => {
-    let list = [...(properties || [])];
+    let list = [...listed];
     if (search.trim()) {
       const q = search.toLowerCase().trim();
       list = list.filter(
@@ -99,7 +110,7 @@ export const FeatureProjectsPage = () => {
     else if (sort === 'price_desc') list.sort((a, b) => (b.priceNumericLakhs || 0) - (a.priceNumericLakhs || 0));
 
     return list;
-  }, [properties, search, category, status, builder, location, bedrooms, maxPrice, sort]);
+  }, [listed, search, category, status, builder, location, bedrooms, maxPrice, sort]);
 
   const PAGE_SIZE = 12;
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -127,22 +138,25 @@ export const FeatureProjectsPage = () => {
     setSearchParams({});
   };
 
+  // Older links that filtered this page now belong to the full catalogue.
+  if (!showAll && query) return <Navigate to={`/all-projects${query}`} replace />;
+
   return (
     <>
       <SeoHead
-        title="Feature Projects | Sunlight Realtors — Verified Properties in Gurugram & Sohna"
+        title={`${showAll ? 'All Projects' : 'Feature Projects'} | Sunlight Realtors — Verified Properties in Gurugram & Sohna`}
         description="Browse all verified residential apartments, luxury builder floors, and new launch projects in Gurugram, Manesar, and Sohna."
-        path="/feature-projects"
+        path={path}
         breadcrumbs={[
           { name: 'Home', path: '/' },
-          { name: 'Feature Projects', path: '/feature-projects' },
+          { name: showAll ? 'All Projects' : 'Feature Projects', path },
         ]}
       />
 
       {/* Compact Page Banner */}
       <section className="bg-[#0B1E4B] text-white py-12 border-b-4 border-[#F39C12]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 text-center">
-          <h1 className="text-3xl sm:text-4xl font-bold font-heading">{siteContent?.pageText?.projectsBannerTitle || 'Feature Projects'}</h1>
+          <h1 className="text-3xl sm:text-4xl font-bold font-heading">{heading}</h1>
           <p className="mt-3 text-sm text-slate-300 max-w-2xl mx-auto">{siteContent?.pageText?.projectsBannerText}</p>
         </div>
       </section>
@@ -210,7 +224,7 @@ export const FeatureProjectsPage = () => {
                 onChange={(e) => setSort(e.target.value)}
                 className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded text-sm focus:outline-none focus:border-[#0B1E4B]"
               >
-                <option value="newest">Newest First</option>
+                <option value="newest">{showAll ? 'Newest First' : 'Featured Order'}</option>
                 <option value="price_asc">Price: Low to High</option>
                 <option value="price_desc">Price: High to Low</option>
               </select>
@@ -221,7 +235,7 @@ export const FeatureProjectsPage = () => {
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-1.5 font-medium text-[#0B1E4B]">
                 <SlidersHorizontal className="w-3.5 h-3.5 text-[#F39C12]" />
-                Showing {filtered.length} of {properties.length} properties
+                Showing {filtered.length} of {listed.length} properties
               </span>
               <select
                 value={location}
@@ -307,6 +321,13 @@ export const FeatureProjectsPage = () => {
               {visible.map((prop) => (
                 <PropertyCard key={prop._id} property={prop} />
               ))}
+            </div>
+          )}
+          {!loading && !showAll && (
+            <div className="mt-10 text-center">
+              <Link to="/all-projects" className="inline-block bg-[#0B1E4B] hover:bg-[#162F6A] text-white px-6 py-2.5 rounded text-sm font-semibold">
+                View All Projects ({(properties || []).length})
+              </Link>
             </div>
           )}
           {!loading && pageCount > 1 && (

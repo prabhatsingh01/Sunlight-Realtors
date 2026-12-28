@@ -47,7 +47,7 @@ const PropertySearch = ({ properties, categories, heading }) => {
   const submit = (e) => {
     e.preventDefault();
     const params = new URLSearchParams(Object.entries(query).filter(([, v]) => v));
-    navigate(`/feature-projects?${params}`);
+    navigate(`/all-projects?${params}`);
   };
   const control = 'w-full px-3 py-2.5 bg-white border border-slate-300 rounded text-sm focus:outline-none focus:border-[#0B1E4B]';
 
@@ -351,7 +351,7 @@ export const HomePage = ({ isAboutPage = false }) => {
                 <p className="mt-3 text-sm text-slate-600">{text.featuredSubtitle}</p>
               </div>
               <Link
-                to="/feature-projects"
+                to="/all-projects"
                 className="inline-flex items-center gap-2 text-sm font-semibold text-[#F39C12] hover:text-[#0B1E4B]"
               >
                 <span>View All Projects ({properties.length})</span>
@@ -452,7 +452,7 @@ export const HomePage = ({ isAboutPage = false }) => {
               why.videoUrl.startsWith('/api/media/') ? (
                 <video src={getMediaUrl(why.videoUrl)} controls autoPlay playsInline className="w-full max-h-[60vh] rounded bg-black" />
               ) : (
-                <iframe title="Sunlight Realtors Overview" src={toEmbedUrl(why.videoUrl)} className="w-full aspect-video rounded" allowFullScreen />
+                <iframe title="Sunlight Realtors Overview" src={toEmbedUrl(why.videoUrl)} className="w-full aspect-video rounded" referrerPolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
               )
             ) : (
               <>

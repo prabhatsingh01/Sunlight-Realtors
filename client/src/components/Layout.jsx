@@ -12,8 +12,8 @@ import {
   Youtube,
   Linkedin,
   ShieldCheck,
-  MessageCircle,
 } from 'lucide-react';
+import { WhatsAppIcon } from './WhatsAppIcon';
 import { useSite } from '../context/SiteContext';
 import { DEFAULT_LOGO, getLogoUrl } from '../utils/brand';
 import { getMediaUrl, trackEvent, TOKEN_KEY } from '../utils/api';
@@ -165,7 +165,7 @@ export const Layout = ({ children }) => {
                   {categories.map((cat) => (
                     <Link
                       key={cat.slug}
-                      to={`/feature-projects?category=${encodeURIComponent(cat.name)}`}
+                      to={`/all-projects?category=${encodeURIComponent(cat.name)}`}
                       className="block px-4 py-2 text-sm text-slate-700 hover:bg-[#FDF6EB] hover:text-[#F39C12]"
                     >
                       {cat.name}
@@ -201,7 +201,7 @@ export const Layout = ({ children }) => {
                   {builders.map((b) => (
                     <Link
                       key={b.slug}
-                      to={`/feature-projects?builder=${encodeURIComponent(b.name)}`}
+                      to={`/all-projects?builder=${encodeURIComponent(b.name)}`}
                       className="block px-4 py-2 text-sm text-slate-700 hover:bg-[#FDF6EB] hover:text-[#F39C12]"
                     >
                       {b.name}
@@ -356,7 +356,7 @@ export const Layout = ({ children }) => {
                 {categories.slice(0, 6).map(({ name: catName }) => (
                   <li key={catName}>
                     <Link
-                      to={`/feature-projects?category=${encodeURIComponent(catName)}`}
+                      to={`/all-projects?category=${encodeURIComponent(catName)}`}
                       className="hover:text-[#F39C12] transition-colors"
                     >
                       {catName}
@@ -427,23 +427,16 @@ export const Layout = ({ children }) => {
       </footer>
 
       {/* Quick contact buttons */}
-      <div className="fixed right-4 bottom-4 z-30 flex flex-col gap-3">
+      <div className="fixed right-2 bottom-2 sm:right-4 sm:bottom-4 z-30 flex flex-col gap-2 sm:gap-3">
         <a
           href={`https://wa.me/${whatsapp}`}
           target="_blank"
           rel="noreferrer"
           onClick={() => trackEvent('whatsapp_click')}
           aria-label="Chat on WhatsApp"
-          className="w-12 h-12 rounded-full bg-[#25D366] text-white shadow-lg flex items-center justify-center hover:scale-105 transition-transform"
+          className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#25D366] text-white shadow-lg flex items-center justify-center hover:scale-105 transition-transform"
         >
-          <MessageCircle className="w-6 h-6" />
-        </a>
-        <a
-          href={`tel:${brand.topPhone.replace(/[^+\d]/g, '')}`}
-          aria-label="Call us"
-          className="w-12 h-12 rounded-full bg-[#F39C12] text-white shadow-lg flex items-center justify-center hover:scale-105 transition-transform"
-        >
-          <Phone className="w-5 h-5" />
+          <WhatsAppIcon className="w-6 h-6 sm:w-7 sm:h-7" />
         </a>
       </div>
     </div>

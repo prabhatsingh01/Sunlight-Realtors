@@ -25,6 +25,7 @@ router.get('/sitemap.xml', async (req, res) => {
       { loc: '/', priority: '1.0', changefreq: 'weekly' },
       { loc: '/about-us', priority: '0.9', changefreq: 'monthly' },
       { loc: '/feature-projects', priority: '0.9', changefreq: 'daily' },
+      { loc: '/all-projects', priority: '0.9', changefreq: 'daily' },
       { loc: '/projects', priority: '0.9', changefreq: 'weekly' },
       { loc: '/builders', priority: '0.8', changefreq: 'monthly' },
       { loc: '/contact-us', priority: '0.8', changefreq: 'monthly' },

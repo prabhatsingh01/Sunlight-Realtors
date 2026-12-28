@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   Check,
-  MessageCircle,
   BedDouble,
   IndianRupee,
   Building2,
@@ -16,6 +15,7 @@ import {
   Navigation,
   FileText,
 } from 'lucide-react';
+import { WhatsAppIcon } from '../components/WhatsAppIcon';
 import { api, getMediaUrl, trackEvent } from '../utils/api';
 import { useSite } from '../context/SiteContext';
 import { getLogoUrl } from '../utils/brand';
@@ -203,7 +203,7 @@ export const ProjectDetailPage = () => {
                   onClick={trackWhatsapp}
                   className={`${action} bg-[#25D366] hover:bg-[#1ebe5d] text-white`}
                 >
-                  <MessageCircle className="w-4 h-4 fill-current" />
+                  <WhatsAppIcon className="w-4 h-4" />
                   <span>WhatsApp</span>
                 </a>
                 <button type="button" onClick={() => setModal('enquiry')} className={`${action} bg-[#F39C12] hover:bg-[#D9820B] text-white`}>

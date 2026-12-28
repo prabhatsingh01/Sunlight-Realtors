@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Send, Mail, Loader2, Phone, Clock, MessageCircle, Paperclip, X, Download, CalendarDays } from 'lucide-react';
+import { Send, Mail, Loader2, Phone, Clock, Paperclip, X, Download, CalendarDays } from 'lucide-react';
 import { api, errorMessage } from '../../utils/api';
 import { uploadFile, checkFile, formatSize, DOCUMENT_ACCEPT } from '../../utils/upload';
 import { Modal } from '../Modal';
+import { WhatsAppIcon } from '../WhatsAppIcon';
 import { inputClass, Labeled } from './fields';
 
 const MEDIA_ID = /^\/api\/media\/([0-9a-f-]{36})\/(.+)$/;
@@ -112,7 +113,7 @@ const ReplyModal = ({ enquiry, property, channel: initialChannel, smtpConfigured
   return (
     <Modal title={`Reply to ${enquiry.fullName} · ${enquiry.reference}`} onClose={onClose} className="max-w-xl">
       <div className="flex border-b border-slate-200" role="tablist">
-        {[['email', 'Email', Mail], ['whatsapp', 'WhatsApp', MessageCircle]].map(([id, label, Icon]) => (
+        {[['email', 'Email', Mail], ['whatsapp', 'WhatsApp', WhatsAppIcon]].map(([id, label, Icon]) => (
           <button
             key={id}
             type="button"
@@ -287,7 +288,7 @@ export const EnquiriesTab = ({ enquiries, properties, smtpConfigured, onRefresh 
                     <Send className="w-3.5 h-3.5 text-[#F39C12]" /> Email
                   </button>
                   <button type="button" onClick={() => setReply({ enq, channel: 'whatsapp' })} className="inline-flex items-center gap-1.5 bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-semibold px-3 py-2 rounded">
-                    <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                    <WhatsAppIcon className="w-3.5 h-3.5" /> WhatsApp
                   </button>
                 </div>
               </div>

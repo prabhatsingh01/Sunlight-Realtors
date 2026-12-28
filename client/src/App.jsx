@@ -61,6 +61,14 @@ export function App() {
               }
             />
             <Route
+              path="/all-projects"
+              element={
+                <Layout>
+                  <FeatureProjectsPage key="all" showAll />
+                </Layout>
+              }
+            />
+            <Route
               path="/feature-projects"
               element={
                 <Layout>

@@ -48,7 +48,7 @@ export const ProjectsCategoriesPage = () => {
             return (
               <Link
                 key={cat.slug}
-                to={`/feature-projects?category=${encodeURIComponent(cat.name)}`}
+                to={`/all-projects?category=${encodeURIComponent(cat.name)}`}
                 className="group relative h-64 sm:h-72 rounded-lg overflow-hidden shadow-md border border-slate-200 block"
               >
                 <img

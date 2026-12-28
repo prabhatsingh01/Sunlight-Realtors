@@ -60,7 +60,7 @@ export const BuildersPage = () => {
                     {count} Listed {count === 1 ? 'Project' : 'Projects'}
                   </span>
                   <Link
-                    to={`/feature-projects?builder=${encodeURIComponent(b.name)}`}
+                    to={`/all-projects?builder=${encodeURIComponent(b.name)}`}
                     className="inline-flex items-center gap-1 text-xs font-bold text-[#F39C12] hover:text-[#0B1E4B]"
                   >
                     <span>Explore Projects</span>

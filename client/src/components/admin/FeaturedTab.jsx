@@ -52,7 +52,7 @@ export const FeaturedTab = ({ properties, onRefresh, onDirty }) => {
       await api.put('/properties/featured', { items: items.filter((i) => byId.has(i.id)) });
       setDirty(false);
       await onRefresh();
-      setNotice({ text: 'Saved. The homepage now shows this selection.', error: false });
+      setNotice({ text: 'Saved. The homepage and Feature Projects page now show this selection.', error: false });
     } catch (err) {
       setNotice({ text: errorMessage(err, 'Could not save'), error: true });
     } finally {
@@ -65,7 +65,7 @@ export const FeaturedTab = ({ properties, onRefresh, onDirty }) => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-[#0B1E4B] font-heading">Featured Projects</h2>
-          <p className="text-xs text-slate-500">Choose which projects appear on the homepage, and in what order.</p>
+          <p className="text-xs text-slate-500">Choose which projects appear on the homepage and the Feature Projects page, and in what order.</p>
         </div>
         <button type="button" onClick={save} disabled={saving} className="inline-flex items-center gap-2 bg-[#F39C12] hover:bg-[#D9820B] disabled:opacity-60 text-white text-sm font-semibold px-5 py-2.5 rounded">
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
@@ -98,7 +98,7 @@ export const FeaturedTab = ({ properties, onRefresh, onDirty }) => {
 
       {items.length === 0 ? (
         <p className="bg-white border border-slate-200 rounded-lg p-8 text-center text-xs text-slate-500">
-          Nothing is featured, so the homepage section is hidden.
+          Nothing is featured, so the homepage section is hidden and the Feature Projects page is empty.
         </p>
       ) : (
         <ol className="space-y-2">
