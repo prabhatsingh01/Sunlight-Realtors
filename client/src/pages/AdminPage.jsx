@@ -175,22 +175,30 @@ export const AdminPage = () => {
         {/* Top Admin Header */}
         <header className="bg-[#0B1E4B] text-white border-b-4 border-[#F39C12] px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-4 min-w-0">
-            <Link to="/" onClick={leaveGuard} className="bg-white p-1 sm:p-1.5 rounded shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                openTab('analytics');
+                window.scrollTo(0, 0);
+              }}
+              aria-label="Go to dashboard"
+              className="bg-white p-1 sm:p-1.5 rounded shrink-0"
+            >
               <img src="/images/sunlight-logo-2026.jpg" alt="Sunlight Realtors" className="h-10 sm:h-12 w-auto bg-white rounded object-contain" />
-            </Link>
+            </button>
             <div className="min-w-0">
-              <h1 className="font-bold text-sm sm:text-base font-heading">Sunlight Admin Console</h1>
+              <h1 className="font-bold text-sm sm:text-base font-heading truncate">Sunlight Admin Console</h1>
               <p className="text-[11px] text-slate-300 truncate">Signed in as {user.email}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <Link
               to="/"
               onClick={leaveGuard}
-              className="hidden sm:inline-flex items-center gap-1.5 text-xs bg-white/10 hover:bg-white/20 px-3 py-2 rounded"
+              className="inline-flex items-center gap-1.5 text-xs bg-white/10 hover:bg-white/20 px-2 sm:px-3 py-2 rounded whitespace-nowrap"
             >
-              View Live Site
+              <span className="hidden sm:inline">View </span>Live Site
             </Link>
             <button
               type="button"
