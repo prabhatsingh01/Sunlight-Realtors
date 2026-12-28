@@ -1,6 +1,8 @@
 const crypto = require('crypto');
 const { getPool } = require('../config/db');
 
+const { EXTRA_KEYS } = require('../config/contentDefaults');
+
 const mapSiteContentRow = (row) => {
   if (!row) return null;
   return {
@@ -18,6 +20,7 @@ const mapSiteContentRow = (row) => {
     builders: Array.isArray(row.builders) ? row.builders : [],
     footer: row.footer || {},
     smtpConfig: row.smtp_config || {},
+    ...(row.extra || {}),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -88,6 +91,7 @@ const upsertMain = async (incoming, defaults = {}) => {
          builders = $9::jsonb,
          footer = $10::jsonb,
          smtp_config = $11::jsonb,
+         extra = $12::jsonb,
          updated_at = NOW()
      WHERE key = 'main'
      RETURNING *`,
@@ -103,6 +107,13 @@ const upsertMain = async (incoming, defaults = {}) => {
       JSON.stringify(merged.builders || []),
       JSON.stringify(merged.footer || {}),
       JSON.stringify(merged.smtpConfig || {}),
+      JSON.stringify(
+        Object.fromEntries(
+          EXTRA_KEYS.map((key) => [key, incoming[key] !== undefined ? incoming[key] : existing[key]]).filter(
+            ([, value]) => value !== undefined
+          )
+        )
+      ),
     ]
   );
   return mapSiteContentRow(res.rows[0]);

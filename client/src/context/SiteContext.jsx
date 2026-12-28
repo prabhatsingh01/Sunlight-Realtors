@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { api } from '../utils/api';
+import { api, fetchAllProperties } from '../utils/api';
 
 const SiteContext = createContext(null);
 const SITE_CACHE_KEY = 'sunlight_site_cache_v1';
@@ -35,6 +35,11 @@ export const SiteProvider = ({ children }) => {
       return [];
     }
   });
+  const [areaUnit, setUnit] = useState(() => localStorage.getItem('sunlight_area_unit') || '');
+  const setAreaUnit = (unit) => {
+    setUnit(unit);
+    localStorage.setItem('sunlight_area_unit', unit);
+  };
   const [loading, setLoading] = useState(!initialCache);
   const [error, setError] = useState('');
 
@@ -46,12 +51,8 @@ export const SiteProvider = ({ children }) => {
     }
 
     try {
-      const [contentRes, propsRes] = await Promise.all([
-        api.get('/site-content'),
-        api.get('/properties?limit=100'),
-      ]);
+      const [contentRes, nextProps] = await Promise.all([api.get('/site-content'), fetchAllProperties()]);
       const nextContent = contentRes.data.content;
-      const nextProps = propsRes.data.properties || [];
       setSiteContent(nextContent);
       setProperties(nextProps);
       setError('');
@@ -109,6 +110,8 @@ export const SiteProvider = ({ children }) => {
         refreshSiteData: () => fetchSiteData(true),
         wishlist,
         toggleWishlist,
+        areaUnit,
+        setAreaUnit,
         compareList,
         toggleCompare,
       }}

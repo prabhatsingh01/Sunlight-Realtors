@@ -36,7 +36,7 @@ router.get('/sitemap.xml', async (req, res) => {
     if (isDbReady()) {
       properties = await Property.findAllForSitemap();
     } else {
-      properties = readStore().properties || [];
+      properties = (readStore().properties || []).filter((p) => p.published !== false);
     }
 
     const urls = [

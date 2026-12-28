@@ -35,10 +35,8 @@ export const ProjectsCategoriesPage = () => {
 
       <section className="bg-[#0B1E4B] text-white py-12 border-b-4 border-[#F39C12]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 text-center">
-          <h1 className="text-3xl sm:text-4xl font-bold font-heading">Our Project Categories</h1>
-          <p className="mt-3 text-sm text-slate-300 max-w-2xl mx-auto">
-            Choose from curated residential and commercial real-estate verticals across Gurugram, Sohna &amp; NCR.
-          </p>
+          <h1 className="text-3xl sm:text-4xl font-bold font-heading">{siteContent?.pageText?.categoriesBannerTitle || 'Our Project Categories'}</h1>
+          <p className="mt-3 text-sm text-slate-300 max-w-2xl mx-auto">{siteContent?.pageText?.categoriesBannerText}</p>
         </div>
       </section>
 

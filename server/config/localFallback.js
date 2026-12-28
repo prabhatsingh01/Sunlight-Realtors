@@ -14,6 +14,8 @@ const initStoreData = () => {
 
   const initialProperties = DEFAULT_PROPERTIES.map((p, idx) => ({
     ...p,
+    featured: idx >= DEFAULT_PROPERTIES.length - 3,
+    featuredOrder: DEFAULT_PROPERTIES.length - idx,
     _id: `prop-${idx + 1}-${crypto.createHash('md5').update(p.slug).digest('hex').slice(0, 8)}`,
     viewsCount: idx === 1 ? 184 : 40 + idx * 11,
     enquiriesCount: idx === 1 ? 9 : 1 + (idx % 4),
@@ -61,6 +63,7 @@ const initStoreData = () => {
     ],
     siteContent: { ...DEFAULT_SITE_CONTENT, updatedAt: new Date().toISOString() },
     properties: initialProperties,
+    featuredMigrated: true,
     enquiries: [],
     analyticsEvents: initialEvents,
   };
@@ -76,6 +79,16 @@ const upgradeAdmin = (store) => {
   return store;
 };
 
+// Same one-time change as the database migration: only the three newest stay featured.
+const upgradeFeatured = (store) => {
+  if (store.featuredMigrated) return store;
+  const newest = [...store.properties].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+  newest.forEach((p, i) => Object.assign(p, { featured: i < 3, featuredOrder: i < 3 ? i + 1 : 0 }));
+  store.featuredMigrated = true;
+  fs.writeFileSync(STORE_PATH, JSON.stringify(store, null, 2), 'utf8');
+  return store;
+};
+
 const readStore = () => {
   if (!fs.existsSync(STORE_PATH)) {
     const initial = initStoreData();
@@ -83,7 +96,7 @@ const readStore = () => {
     return initial;
   }
   try {
-    return upgradeAdmin(JSON.parse(fs.readFileSync(STORE_PATH, 'utf8')));
+    return upgradeFeatured(upgradeAdmin(JSON.parse(fs.readFileSync(STORE_PATH, 'utf8'))));
   } catch {
     const reset = initStoreData();
     fs.writeFileSync(STORE_PATH, JSON.stringify(reset, null, 2), 'utf8');

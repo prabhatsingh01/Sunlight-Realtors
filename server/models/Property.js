@@ -52,6 +52,16 @@ const mapPropertyRow = (row) => {
     seoDescription: row.seo_description,
     viewsCount: Number(row.views_count || 0),
     enquiriesCount: Number(row.enquiries_count || 0),
+    videos: Array.isArray(row.videos) ? row.videos : [],
+    floorPlans: Array.isArray(row.floor_plans) ? row.floor_plans : [],
+    priceList: Array.isArray(row.price_list) ? row.price_list : [],
+    faqs: Array.isArray(row.faqs) ? row.faqs : [],
+    plotSize: row.plot_size === null || row.plot_size === undefined ? null : Number(row.plot_size),
+    plotUnit: row.plot_unit,
+    reraNumber: row.rera_number,
+    published: row.published !== false,
+    featuredOrder: Number(row.featured_order || 0),
+    featuredVisible: row.featured_visible !== false,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -105,6 +115,16 @@ const FIELD_COLUMNS = {
   seoDescription: { col: 'seo_description' },
   viewsCount: { col: 'views_count' },
   enquiriesCount: { col: 'enquiries_count' },
+  videos: { col: 'videos', json: true },
+  floorPlans: { col: 'floor_plans', json: true },
+  priceList: { col: 'price_list', json: true },
+  faqs: { col: 'faqs', json: true },
+  plotSize: { col: 'plot_size' },
+  plotUnit: { col: 'plot_unit' },
+  reraNumber: { col: 'rera_number' },
+  published: { col: 'published' },
+  featuredOrder: { col: 'featured_order' },
+  featuredVisible: { col: 'featured_visible' },
 };
 
 const normalizeValue = (key, value, isJson) => {
@@ -113,10 +133,14 @@ const normalizeValue = (key, value, isJson) => {
   }
   if (key === 'slug') return String(value || '').toLowerCase().trim();
   if (key === 'priceNumericLakhs') return Number(value || 0);
-  if (key === 'featured') return Boolean(value);
+  if (key === 'featured' || key === 'published' || key === 'featuredVisible') return Boolean(value);
+  if (key === 'plotSize') return value === null || value === '' ? null : Number(value);
+  if (key === 'featuredOrder') return Number(value || 0);
   if (key === 'viewsCount' || key === 'enquiriesCount') return Number(value || 0);
   return value === undefined || value === null ? '' : String(value).trim();
 };
+
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const buildWhereClause = (query = {}) => {
   const conditions = [];
@@ -136,7 +160,7 @@ const buildWhereClause = (query = {}) => {
 
   if (query.category && query.category !== 'All') {
     const cleanCat = String(query.category).replace(/s$/i, '');
-    const pExact = addParam(`^${cleanCat}s?$`);
+    const pExact = addParam(`^${escapeRegex(cleanCat)}s?$`);
     conditions.push(`category ~* ${pExact}`);
   }
 
@@ -173,7 +197,11 @@ const buildWhereClause = (query = {}) => {
   }
 
   if (query.featured === 'true') {
-    conditions.push('featured = TRUE');
+    conditions.push('featured = TRUE AND featured_visible = TRUE');
+  }
+
+  if (!query.includeUnpublished) {
+    conditions.push('published = TRUE');
   }
 
   return {
@@ -188,6 +216,7 @@ const findPaginated = async (query = {}) => {
   const { whereSql, params } = buildWhereClause(query);
 
   let orderBy = 'ORDER BY created_at DESC';
+  if (query.featured === 'true') orderBy = 'ORDER BY featured_order ASC';
   if (sort === 'price_asc') orderBy = 'ORDER BY price_numeric_lakhs ASC';
   else if (sort === 'price_desc') orderBy = 'ORDER BY price_numeric_lakhs DESC';
   else if (sort === 'popular') orderBy = 'ORDER BY views_count DESC';
@@ -237,8 +266,8 @@ const findRelated = async (excludeId, limit = 3) => {
   const pool = getPool();
   const res = await pool.query(
     `SELECT * FROM properties
-     WHERE id <> $1
-     ORDER BY featured DESC, created_at DESC
+     WHERE id <> $1 AND published = TRUE
+     ORDER BY featured DESC, featured_order ASC, created_at DESC
      LIMIT $2`,
     [excludeId, limit]
   );
@@ -316,6 +345,28 @@ const deleteById = async (id) => {
   return mapPropertyRow(res.rows[0]);
 };
 
+// Replaces the whole featured selection at once, in the given order.
+const setFeatured = async (items) => {
+  const client = await getPool().connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('UPDATE properties SET featured = FALSE, featured_order = 0, featured_visible = TRUE');
+    for (const [index, item] of items.entries()) {
+      const res = await client.query(
+        'UPDATE properties SET featured = TRUE, featured_order = $1, featured_visible = $2 WHERE id = $3',
+        [index + 1, item.visible, item.id]
+      );
+      if (!res.rowCount) throw Object.assign(new Error('A selected project no longer exists'), { status: 400 });
+    }
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
 const count = async () => {
   const pool = getPool();
   const res = await pool.query('SELECT COUNT(*)::int AS total FROM properties');
@@ -374,7 +425,7 @@ const getCategoryBreakdown = async () => {
 
 const findAllForSitemap = async () => {
   const pool = getPool();
-  const res = await pool.query('SELECT slug, updated_at FROM properties ORDER BY created_at DESC');
+  const res = await pool.query('SELECT slug, updated_at FROM properties WHERE published = TRUE ORDER BY created_at DESC');
   return res.rows.map((row) => ({ slug: row.slug, updatedAt: row.updated_at }));
 };
 
@@ -383,6 +434,7 @@ module.exports = {
   findBySlugOrId,
   findBySlug,
   findRelated,
+  setFeatured,
   create,
   insertMany,
   updateById,

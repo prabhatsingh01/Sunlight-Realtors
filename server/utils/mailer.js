@@ -2,7 +2,8 @@ const nodemailer = require('nodemailer');
 
 const resolveSmtpSettings = (dbSmtpConfig = {}) => {
   const host = dbSmtpConfig.host || process.env.SMTP_HOST || '';
-  const port = Number(dbSmtpConfig.port || process.env.SMTP_PORT || 587);
+  // the saved port belongs to the saved host; without one the environment settings apply
+  const port = Number((dbSmtpConfig.host && dbSmtpConfig.port) || process.env.SMTP_PORT || 587);
   const secure =
     typeof dbSmtpConfig.secure === 'boolean' && dbSmtpConfig.host
       ? dbSmtpConfig.secure
@@ -21,7 +22,7 @@ const resolveSmtpSettings = (dbSmtpConfig = {}) => {
   return { host, port, secure, user, pass, fromName, fromEmail, isConfigured };
 };
 
-const sendEmail = async ({ to, replyTo, subject, html, text, dbSmtpConfig }) => {
+const sendEmail = async ({ to, replyTo, subject, html, text, attachments, dbSmtpConfig }) => {
   const cfg = resolveSmtpSettings(dbSmtpConfig);
 
   if (!cfg.isConfigured) {
@@ -40,7 +41,7 @@ const sendEmail = async ({ to, replyTo, subject, html, text, dbSmtpConfig }) => 
     // fail quickly instead of leaving a website visitor waiting
     connectionTimeout: 8000,
     greetingTimeout: 8000,
-    socketTimeout: 10000,
+    socketTimeout: attachments?.length ? 60000 : 10000,
     auth: {
       user: cfg.user,
       pass: cfg.pass,
@@ -54,6 +55,7 @@ const sendEmail = async ({ to, replyTo, subject, html, text, dbSmtpConfig }) => 
     subject,
     text,
     html,
+    attachments,
   });
 
   return {

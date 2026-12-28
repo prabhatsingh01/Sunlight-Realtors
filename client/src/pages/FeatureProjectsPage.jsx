@@ -5,17 +5,20 @@ import { useSite } from '../context/SiteContext';
 import { SeoHead } from '../components/SeoHead';
 import { PropertyCard } from '../components/PropertyCard';
 import { trackEvent } from '../utils/api';
+import { isPlot, plotDisplay } from '../utils/units';
 
 export const FeatureProjectsPage = () => {
-  const { properties, siteContent, loading, compareList, toggleCompare } = useSite();
+  const { properties, siteContent, loading, compareList, toggleCompare, areaUnit } = useSite();
   const [searchParams, setSearchParams] = useSearchParams();
 
+  const [location, setLocation] = useState(searchParams.get('location') || 'All');
+  const [page, setPage] = useState(1);
   const [search, setSearch] = useState(searchParams.get('search') || '');
   const [category, setCategory] = useState(searchParams.get('category') || 'All');
   const [status, setStatus] = useState(searchParams.get('status') || 'All');
   const [builder, setBuilder] = useState(searchParams.get('builder') || 'All');
   const [bedrooms, setBedrooms] = useState('All');
-  const [maxPrice, setMaxPrice] = useState('All');
+  const [maxPrice, setMaxPrice] = useState(searchParams.get('maxPrice') || 'All');
   const [sort, setSort] = useState('newest');
   const [showCompareModal, setShowCompareModal] = useState(false);
 
@@ -23,12 +26,19 @@ export const FeatureProjectsPage = () => {
     trackEvent('page_view');
   }, []);
 
+  // Menu links change the address while this page is open, so follow it.
   useEffect(() => {
-    const urlCat = searchParams.get('category');
-    const urlBuilder = searchParams.get('builder');
-    if (urlCat) setCategory(urlCat);
-    if (urlBuilder) setBuilder(urlBuilder);
+    setSearch(searchParams.get('search') || '');
+    setCategory(searchParams.get('category') || 'All');
+    setStatus(searchParams.get('status') || 'All');
+    setBuilder(searchParams.get('builder') || 'All');
+    setLocation(searchParams.get('location') || 'All');
+    setMaxPrice(searchParams.get('maxPrice') || 'All');
   }, [searchParams]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, category, status, builder, location, bedrooms, maxPrice, sort]);
 
   const categories = useMemo(() => {
     const fromContent = (siteContent?.categories || []).map((c) => c.name);
@@ -45,6 +55,11 @@ export const FeatureProjectsPage = () => {
     return ['All', ...Array.from(set)];
   }, [properties]);
 
+  const locations = useMemo(
+    () => ['All', ...[...new Set((properties || []).map((p) => p.location).filter(Boolean))].sort()],
+    [properties]
+  );
+
   const filtered = useMemo(() => {
     let list = [...(properties || [])];
     if (search.trim()) {
@@ -60,6 +75,9 @@ export const FeatureProjectsPage = () => {
     if (category !== 'All') {
       const norm = category.toLowerCase().replace(/s$/, '');
       list = list.filter((p) => (p.category || '').toLowerCase().replace(/s$/, '') === norm);
+    }
+    if (location !== 'All') {
+      list = list.filter((p) => p.location === location);
     }
     if (status !== 'All') {
       list = list.filter((p) => (p.status || '').toLowerCase() === status.toLowerCase());
@@ -81,7 +99,16 @@ export const FeatureProjectsPage = () => {
     else if (sort === 'price_desc') list.sort((a, b) => (b.priceNumericLakhs || 0) - (a.priceNumericLakhs || 0));
 
     return list;
-  }, [properties, search, category, status, builder, bedrooms, maxPrice, sort]);
+  }, [properties, search, category, status, builder, location, bedrooms, maxPrice, sort]);
+
+  const PAGE_SIZE = 12;
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const visible = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const goToPage = (next) => {
+    setPage(next);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const compareItems = useMemo(
     () => (properties || []).filter((p) => compareList.includes(p._id)),
@@ -94,6 +121,7 @@ export const FeatureProjectsPage = () => {
     setStatus('All');
     setBuilder('All');
     setBedrooms('All');
+    setLocation('All');
     setMaxPrice('All');
     setSort('newest');
     setSearchParams({});
@@ -114,10 +142,8 @@ export const FeatureProjectsPage = () => {
       {/* Compact Page Banner */}
       <section className="bg-[#0B1E4B] text-white py-12 border-b-4 border-[#F39C12]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 text-center">
-          <h1 className="text-3xl sm:text-4xl font-bold font-heading">Feature Projects</h1>
-          <p className="mt-3 text-sm text-slate-300 max-w-2xl mx-auto">
-            Explore carefully verified luxury floors, residential apartments, and new-launch townships across Gurugram, Manesar &amp; Sohna.
-          </p>
+          <h1 className="text-3xl sm:text-4xl font-bold font-heading">{siteContent?.pageText?.projectsBannerTitle || 'Feature Projects'}</h1>
+          <p className="mt-3 text-sm text-slate-300 max-w-2xl mx-auto">{siteContent?.pageText?.projectsBannerText}</p>
         </div>
       </section>
 
@@ -198,6 +224,18 @@ export const FeatureProjectsPage = () => {
                 Showing {filtered.length} of {properties.length} properties
               </span>
               <select
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                aria-label="Location"
+                className="px-2.5 py-1 bg-white border border-slate-300 rounded text-xs max-w-[220px]"
+              >
+                {locations.map((l) => (
+                  <option key={l} value={l}>
+                    {l === 'All' ? 'Location: All' : l}
+                  </option>
+                ))}
+              </select>
+              <select
                 value={bedrooms}
                 onChange={(e) => setBedrooms(e.target.value)}
                 className="px-2.5 py-1 bg-white border border-slate-300 rounded text-xs"
@@ -218,7 +256,7 @@ export const FeatureProjectsPage = () => {
                   </option>
                 ))}
               </select>
-              {(search || category !== 'All' || status !== 'All' || builder !== 'All' || bedrooms !== 'All' || maxPrice !== 'All') && (
+              {(search || category !== 'All' || status !== 'All' || builder !== 'All' || location !== 'All' || bedrooms !== 'All' || maxPrice !== 'All') && (
                 <button
                   type="button"
                   onClick={resetFilters}
@@ -266,10 +304,27 @@ export const FeatureProjectsPage = () => {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filtered.map((prop) => (
+              {visible.map((prop) => (
                 <PropertyCard key={prop._id} property={prop} />
               ))}
             </div>
+          )}
+          {!loading && pageCount > 1 && (
+            <nav aria-label="Pages" className="mt-10 flex flex-wrap items-center justify-center gap-2">
+              {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => goToPage(n)}
+                  aria-current={n === currentPage ? 'page' : undefined}
+                  className={`w-9 h-9 rounded text-sm font-semibold border ${
+                    n === currentPage ? 'bg-[#0B1E4B] border-[#0B1E4B] text-white' : 'border-slate-300 text-[#0B1E4B] hover:bg-[#FDF6EB]'
+                  }`}
+                >
+                  {n}
+                </button>
+              ))}
+            </nav>
           )}
         </div>
       </section>
@@ -324,10 +379,12 @@ export const FeatureProjectsPage = () => {
                     ))}
                   </tr>
                   <tr>
-                    <td className="py-2.5 pr-4 font-medium text-slate-600">Configuration</td>
+                    <td className="py-2.5 pr-4 font-medium text-slate-600">Configuration / Plot Size</td>
                     {compareItems.map((i) => (
                       <td key={i._id} className="py-2.5 px-3">
-                        {i.configuration || `${i.bedrooms} BHK`}
+                        {isPlot(i.category)
+                          ? plotDisplay(i, areaUnit, siteContent?.measurement).text
+                          : i.configuration || `${i.bedrooms} BHK`}
                       </td>
                     ))}
                   </tr>

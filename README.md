@@ -112,7 +112,12 @@ Tables are created automatically in `server/config/schema.js`:
 | `GET /api/auth/me` | JWT | Verifies current session and returns user + DB status |
 | `POST /api/auth/change-password` | JWT | Updates authenticated admin password |
 | `POST /api/auth/reconnect-db` | JWT | Retries PostgreSQL connection & seeding |
-| `GET /api/properties` | Public | Search, filter, sort, and paginate properties (Edge cached) |
+| `GET /api/properties` | Public | Search, filter, sort and paginate published properties (`?all=1` with admin token includes unpublished) |
+| `PUT /api/properties/featured` | JWT | Choose and order homepage featured projects |
+| `POST /api/media/init`, `PUT /api/media/:id/chunk/:n`, `POST /api/media/:id/complete` | JWT | Upload images, videos and documents in pieces |
+| `GET /api/media/:id/:name` | Public / JWT | Serve a stored file (supports Range; private attachments need a token or share link) |
+| `DELETE /api/media/:id` | JWT | Delete an unused file |
+| `POST /api/enquiries/:id/whatsapp` | JWT | Build a WhatsApp click-to-chat link and log it |
 | `GET /api/properties/:slug` | Public | Single property detail + related properties (Edge cached) |
 | `POST / PUT / DELETE /api/properties` | JWT | Create, update, or delete property listings |
 | `POST /api/properties/upload` | JWT | Upload up to 15 property images/brochures |
@@ -202,4 +207,4 @@ Express serves both `/api/*` and the compiled `client/dist/` bundle on `http://l
    - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM_NAME`, `SMTP_FROM_EMAIL`
 4. Deploy and verify `https://<your-vercel-domain>/api/health` returns `"ok": true`, `"provider": "postgresql"`, and `"connected": true`.
 
-> **Uploads Caveat on Vercel:** Vercel serverless storage (`/tmp`) is ephemeral. Existing assets in `client/public/images/` and external image URLs persist permanently; for persistent file uploads from `/admin` in production, configure cloud object storage (e.g., Cloudinary or Vercel Blob) in `server/middleware/upload.js`.
+> **Uploads:** files uploaded in `/admin` are stored in PostgreSQL, so they survive restarts and redeploys. Large videos use database space quickly; see `docs/ENHANCEMENT_REPORT.md`.

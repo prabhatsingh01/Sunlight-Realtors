@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   Mail,
   Phone,
@@ -12,9 +12,11 @@ import {
   Youtube,
   Linkedin,
   ShieldCheck,
+  MessageCircle,
 } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { DEFAULT_LOGO, getLogoUrl } from '../utils/brand';
+import { getMediaUrl, trackEvent, TOKEN_KEY } from '../utils/api';
 
 export const Layout = ({ children }) => {
   const { siteContent } = useSite();
@@ -38,6 +40,16 @@ export const Layout = ({ children }) => {
   const categories = siteContent?.categories || [];
   const builders = siteContent?.builders || [];
   const footer = siteContent?.footer || {};
+  const signedIn = Boolean(localStorage.getItem(TOKEN_KEY));
+  const { pathname } = useLocation();
+  const logo = getMediaUrl(getLogoUrl(brand.logoUrl));
+  const whatsapp = String(brand.whatsappNumber || '918210025303').replace(/\D/g, '');
+
+  // A new page starts at the top, with the mobile menu closed.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    setMobileOpen(false);
+  }, [pathname]);
 
   const navLinkClass = ({ isActive }) =>
     `text-[15px] font-medium transition-colors px-1 py-2 ${
@@ -98,7 +110,7 @@ export const Layout = ({ children }) => {
               className="ml-2 text-[11px] uppercase tracking-wider px-2 py-0.5 rounded bg-white/10 hover:bg-[#F39C12] text-white/90 hover:text-white transition-colors inline-flex items-center gap-1"
             >
               <ShieldCheck className="w-3 h-3" />
-              Admin
+              {signedIn ? 'Dashboard' : 'Admin'}
             </Link>
           </div>
         </div>
@@ -109,7 +121,7 @@ export const Layout = ({ children }) => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-24 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center shrink-0">
             <img
-              src={getLogoUrl(brand.logoUrl)}
+              src={logo}
               alt="Sunlight Realtors - We Deliver Promises"
               className="h-14 sm:h-20 w-auto object-contain"
             />
@@ -261,7 +273,7 @@ export const Layout = ({ children }) => {
             <div className="col-span-2 lg:col-span-1">
               <div className="inline-block bg-white rounded-md p-3 mb-4 shadow-md">
                 <img
-                  src={getLogoUrl(brand.logoUrl)}
+                  src={logo}
                   alt="Sunlight Realtors"
                   className="h-20 sm:h-24 w-auto object-contain"
                 />
@@ -341,18 +353,13 @@ export const Layout = ({ children }) => {
             <div>
               <h3 className="text-lg font-bold text-white mb-4 font-heading">Projects</h3>
               <ul className="space-y-2.5 text-sm text-slate-300">
-                {[
-                  'Residential Apartments',
-                  'Residential Floors',
-                  'Residential Plots',
-                  'Commercial Projects',
-                ].map((catName) => (
+                {categories.slice(0, 6).map(({ name: catName }) => (
                   <li key={catName}>
                     <Link
                       to={`/feature-projects?category=${encodeURIComponent(catName)}`}
                       className="hover:text-[#F39C12] transition-colors"
                     >
-                      {catName === 'Residential Apartments' ? 'Residential Apartment' : catName}
+                      {catName}
                     </Link>
                   </li>
                 ))}
@@ -418,6 +425,27 @@ export const Layout = ({ children }) => {
           </div>
         </div>
       </footer>
+
+      {/* Quick contact buttons */}
+      <div className="fixed right-4 bottom-4 z-30 flex flex-col gap-3">
+        <a
+          href={`https://wa.me/${whatsapp}`}
+          target="_blank"
+          rel="noreferrer"
+          onClick={() => trackEvent('whatsapp_click')}
+          aria-label="Chat on WhatsApp"
+          className="w-12 h-12 rounded-full bg-[#25D366] text-white shadow-lg flex items-center justify-center hover:scale-105 transition-transform"
+        >
+          <MessageCircle className="w-6 h-6" />
+        </a>
+        <a
+          href={`tel:${brand.topPhone.replace(/[^+\d]/g, '')}`}
+          aria-label="Call us"
+          className="w-12 h-12 rounded-full bg-[#F39C12] text-white shadow-lg flex items-center justify-center hover:scale-105 transition-transform"
+        >
+          <Phone className="w-5 h-5" />
+        </a>
+      </div>
     </div>
   );
 };

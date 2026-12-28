@@ -3,9 +3,12 @@ import { Link } from 'react-router-dom';
 import { MapPin, BedDouble, Bath, Car, Heart, ArrowLeftRight, Calendar, Mail } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { getMediaUrl } from '../utils/api';
+import { isPlot, plotDisplay } from '../utils/units';
+import { UnitSelect } from './UnitSelect';
 
 export const PropertyCard = ({ property, showStatusBadge = false }) => {
-  const { wishlist, toggleWishlist, compareList, toggleCompare } = useSite();
+  const { wishlist, toggleWishlist, compareList, toggleCompare, areaUnit, siteContent } = useSite();
+  const plot = isPlot(property.category) ? plotDisplay(property, areaUnit, siteContent?.measurement) : null;
   const isWishlisted = wishlist.includes(property._id);
   const isCompared = compareList.includes(property._id);
 
@@ -15,7 +18,7 @@ export const PropertyCard = ({ property, showStatusBadge = false }) => {
       <div className="relative h-56 overflow-hidden bg-slate-200">
         <Link to={`/property/${property.slug}`} className="block w-full h-full">
           <img
-            src={getMediaUrl(property.coverImage)}
+            src={getMediaUrl(property.coverImage || property.galleryImages?.[0])}
             alt={`${property.title} — ${property.location}`}
             loading="lazy"
             decoding="async"
@@ -88,7 +91,19 @@ export const PropertyCard = ({ property, showStatusBadge = false }) => {
           <span>{property.location}</span>
         </p>
 
-        {/* 3-Column Spec Grid */}
+        {/* Plots show their size; other listings show rooms and parking */}
+        {plot ? (
+          <div className="mt-4 bg-[#F8F9FA] border border-slate-100 rounded grid grid-cols-2 divide-x divide-slate-200 py-2.5 text-center">
+            <div className="px-1">
+              <span className="block text-[11px] text-slate-500">Plot Size</span>
+              <span className="mt-1 block text-xs font-semibold text-[#0B1E4B]">{plot.size || 'On request'}</span>
+            </div>
+            <div className="px-1">
+              <span className="block text-[11px] text-slate-500">Measurement Unit</span>
+              <UnitSelect value={plot.unit} className="mt-0.5" />
+            </div>
+          </div>
+        ) : (
         <div className="mt-4 bg-[#F8F9FA] border border-slate-100 rounded grid grid-cols-3 divide-x divide-slate-200 py-2.5 text-center">
           <div className="px-1">
             <span className="block text-[11px] text-slate-500">Bedrooms</span>
@@ -112,6 +127,7 @@ export const PropertyCard = ({ property, showStatusBadge = false }) => {
             </span>
           </div>
         </div>
+        )}
       </div>
 
       {/* Card Footer */}

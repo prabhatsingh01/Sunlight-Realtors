@@ -76,7 +76,11 @@ const ensureDatabaseSeeded = async () => {
 
   const propCount = await Property.count();
   if (propCount === 0) {
-    await Property.insertMany(DEFAULT_PROPERTIES);
+    // The homepage starts with the three newest; the admin chooses from then on.
+    const total = DEFAULT_PROPERTIES.length;
+    await Property.insertMany(
+      DEFAULT_PROPERTIES.map((p, i) => ({ ...p, featured: i >= total - 3, featuredOrder: i >= total - 3 ? total - i : 0 }))
+    );
     console.log(`[Seed] Seeded ${DEFAULT_PROPERTIES.length} Sunlight Realtors properties into PostgreSQL`);
   }
 };

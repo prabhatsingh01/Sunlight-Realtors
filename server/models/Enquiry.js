@@ -15,6 +15,8 @@ const mapEnquiryRow = (row) => {
     propertyTitle: row.property_title,
     status: row.status,
     replies: Array.isArray(row.replies) ? row.replies : [],
+    visitDate: row.visit_date || '',
+    visitMode: row.visit_mode || '',
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -25,9 +27,9 @@ const create = async (payload) => {
   const id = crypto.randomUUID();
   const res = await pool.query(
     `INSERT INTO enquiries (
-       id, full_name, email, mobile_number, message, source_page, property_id, property_title, status, replies
+       id, full_name, email, mobile_number, message, source_page, property_id, property_title, status, replies, visit_date, visit_mode
      )
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12)
      RETURNING *`,
     [
       id,
@@ -40,6 +42,8 @@ const create = async (payload) => {
       payload.propertyTitle || '',
       payload.status || 'new',
       JSON.stringify(payload.replies || []),
+      payload.visitDate || '',
+      payload.visitMode || '',
     ]
   );
   return mapEnquiryRow(res.rows[0]);
@@ -57,18 +61,17 @@ const findById = async (id) => {
   return mapEnquiryRow(res.rows[0]);
 };
 
-const addReply = async (id, replyRecord) => {
+// Appends to the history in one statement so two quick replies cannot overwrite each other.
+const addReply = async (id, replyRecord, markReplied = true) => {
   const pool = getPool();
-  const existing = await findById(id);
-  if (!existing) return null;
-
-  const updatedReplies = [...existing.replies, replyRecord];
   const res = await pool.query(
     `UPDATE enquiries
-     SET replies = $1::jsonb, status = 'replied', updated_at = NOW()
-     WHERE id = $2
+     SET replies = replies || $1::jsonb,
+         status = CASE WHEN $2 THEN 'replied' ELSE status END,
+         updated_at = NOW()
+     WHERE id = $3
      RETURNING *`,
-    [JSON.stringify(updatedReplies), id]
+    [JSON.stringify([replyRecord]), markReplied, id]
   );
   return mapEnquiryRow(res.rows[0]);
 };

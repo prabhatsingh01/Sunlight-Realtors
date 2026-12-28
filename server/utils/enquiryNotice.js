@@ -8,10 +8,13 @@ const escapeHtml = (value) =>
 // A mail problem is only logged: the enquiry is already saved and the visitor should not see an error.
 const notifyNewEnquiry = async (enquiry, dbSmtpConfig) => {
   const rows = [
+    ['Reference', enquiry.reference || '-'],
     ['Name', enquiry.fullName],
     ['Email', enquiry.email],
     ['Mobile', enquiry.mobileNumber],
     ['Property', enquiry.propertyTitle || '-'],
+    ['Property ID', enquiry.propertyId || '-'],
+    ['Visit requested', enquiry.visitDate ? `${enquiry.visitDate} (${enquiry.visitMode})` : '-'],
     ['Page', enquiry.sourcePage],
     ['Message', enquiry.message || '-'],
   ];

@@ -1,4 +1,5 @@
 const express = require('express');
+const crypto = require('crypto');
 const Enquiry = require('../models/Enquiry');
 const Property = require('../models/Property');
 const SiteContent = require('../models/SiteContent');
@@ -8,207 +9,287 @@ const { readStore, writeStore } = require('../config/localFallback');
 const { sendEnquiryReplyEmail, resolveSmtpSettings } = require('../utils/mailer');
 const { isDbReady } = require('../config/db');
 const { notifyNewEnquiry, escapeHtml } = require('../utils/enquiryNotice');
+const storage = require('../utils/storage');
+const { signShare } = require('./media');
+const { badRequest, isEmail, normalizePhone, text } = require('../utils/validate');
+const { withDefaults } = require('../config/contentDefaults');
 
 const router = express.Router();
+
+// Gmail rejects messages over 25 MB and encoding adds about a third.
+const MAX_ATTACHMENT_TOTAL = 18 * 1024 * 1024;
+
+const referenceFor = (id) => `ENQ-${String(id).replace(/^enq-/, '').replace(/-/g, '').slice(0, 8).toUpperCase()}`;
+const present = (enquiry) => enquiry && { ...enquiry, reference: referenceFor(enquiry._id) };
+
+const sendError = (res, error, fallback) => {
+  if (!error.status) console.error('[Enquiries]', error);
+  return res.status(error.status || 500).json({ message: error.status ? error.message : fallback });
+};
+
+const getContent = async () =>
+  withDefaults((isDbReady() ? await SiteContent.getMain() : readStore().siteContent) || {});
+
+const findProperty = async (idOrSlug) => {
+  if (!idOrSlug) return null;
+  if (isDbReady()) return Property.findBySlugOrId(idOrSlug);
+  return readStore().properties.find((p) => p._id === idOrSlug || p.slug === idOrSlug) || null;
+};
+
+const findEnquiry = async (id) => {
+  const enquiry = isDbReady() ? await Enquiry.findById(id) : readStore().enquiries.find((e) => e._id === id);
+  if (!enquiry) throw Object.assign(new Error('Enquiry not found'), { status: 404 });
+  return enquiry;
+};
+
+const addToHistory = async (id, record, markReplied) => {
+  if (isDbReady()) return Enquiry.addReply(id, record, markReplied);
+  const store = readStore();
+  const target = store.enquiries.find((e) => e._id === id);
+  target.replies = [...(target.replies || []), record];
+  if (markReplied) target.status = 'replied';
+  target.updatedAt = new Date().toISOString();
+  writeStore(store);
+  return target;
+};
+
+const loadAttachments = async (ids) => {
+  if (ids === undefined) return [];
+  if (!Array.isArray(ids) || ids.length > 10) throw badRequest('Attach at most 10 files');
+  const files = [];
+  for (const id of [...new Set(ids)]) {
+    const file = await storage.get(id);
+    if (!file || !file.complete) throw badRequest('An attachment is no longer available. Please add it again');
+    files.push(file);
+  }
+  if (files.reduce((sum, f) => sum + f.size, 0) > MAX_ATTACHMENT_TOTAL) {
+    throw badRequest('Attachments are over 18 MB in total. Email cannot carry that much');
+  }
+  return files;
+};
+
+const summarize = (f) => ({ id: f.id, name: f.originalName, size: f.size, mimeType: f.mimeType, url: storage.mediaUrl(f) });
 
 // POST /api/enquiries (Public contact / floorplan / property enquiry submission)
 router.post('/', async (req, res) => {
   try {
-    const { fullName, email, mobileNumber, message, sourcePage, propertyId, propertyTitle, botcheck } = req.body;
+    const { botcheck } = req.body;
 
     // Hidden field that only spam bots fill in
     if (botcheck) return res.status(201).json({ message: 'Thank you! Your inquiry has been received.' });
 
+    const fullName = text(req.body.fullName, 120);
+    const email = text(req.body.email, 160).toLowerCase();
+    const mobileNumber = text(req.body.mobileNumber, 30);
     if (!fullName || !email || !mobileNumber) {
-      return res.status(400).json({ message: 'Full Name, Email Address, and Mobile Number are required' });
+      throw badRequest('Full Name, Email Address, and Mobile Number are required');
+    }
+    if (!isEmail(email)) throw badRequest('Please provide a valid email address');
+    if (!normalizePhone(mobileNumber)) {
+      throw badRequest('Please provide a valid mobile number (10 digits, or with country code)');
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(String(email).trim())) {
-      return res.status(400).json({ message: 'Please provide a valid email address' });
-    }
+    const visitDate = text(req.body.visitDate, 40);
+    if (visitDate && !/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$/.test(visitDate)) throw badRequest('Choose a valid visit date');
 
+    // The listing named by the visitor is looked up so the enquiry carries its real id and title.
+    const property = await findProperty(text(req.body.propertyId, 100));
     const enquiryPayload = {
-      fullName: String(fullName).trim(),
-      email: String(email).trim().toLowerCase(),
-      mobileNumber: String(mobileNumber).trim(),
-      message: String(message || '').trim(),
-      sourcePage: String(sourcePage || 'Contact Us').trim(),
-      propertyId: propertyId ? String(propertyId).trim() : null,
-      propertyTitle: String(propertyTitle || '').trim(),
+      fullName,
+      email,
+      mobileNumber,
+      message: text(req.body.message, 4000),
+      sourcePage: text(req.body.sourcePage, 100) || 'Contact Us',
+      propertyId: property?._id || null,
+      propertyTitle: property?.title || text(req.body.propertyTitle, 200),
+      visitDate,
+      visitMode: visitDate ? (req.body.visitMode === 'Video tour' ? 'Video tour' : 'At the site') : '',
       status: 'new',
       replies: [],
     };
 
+    const content = await getContent();
+    let created;
     if (isDbReady()) {
-      let validPropertyId = null;
-      if (enquiryPayload.propertyId) {
-        const matchedProp = await Property.findBySlugOrId(enquiryPayload.propertyId);
-        if (matchedProp) {
-          validPropertyId = matchedProp.id;
-        }
-      }
-
-      const created = await Enquiry.create({
-        ...enquiryPayload,
-        propertyId: validPropertyId,
-      });
-
-      if (validPropertyId) {
-        await Property.incrementEnquiriesById(validPropertyId);
-      }
-
+      created = await Enquiry.create(enquiryPayload);
+      if (property) await Property.incrementEnquiriesById(property._id);
       await AnalyticsEvent.create({
         eventType: 'enquiry_submit',
         path: enquiryPayload.sourcePage,
         propertyTitle: enquiryPayload.propertyTitle,
       });
-
-      await notifyNewEnquiry(enquiryPayload, (await SiteContent.getMain())?.smtpConfig);
-
-      return res.status(201).json({
-        enquiry: created,
-        message: 'Thank you! Your inquiry has been received. Our team will get back to you shortly.',
+    } else {
+      const store = readStore();
+      created = {
+        ...enquiryPayload,
+        _id: `enq-${crypto.randomUUID()}`,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      store.enquiries.unshift(created);
+      const listing = property && store.properties.find((p) => p._id === property._id);
+      if (listing) listing.enquiriesCount = (listing.enquiriesCount || 0) + 1;
+      store.analyticsEvents.unshift({
+        _id: `evt-${Date.now()}`,
+        eventType: 'enquiry_submit',
+        path: enquiryPayload.sourcePage,
+        propertyTitle: enquiryPayload.propertyTitle,
+        createdAt: new Date().toISOString(),
       });
+      writeStore(store);
     }
 
-    const store = readStore();
-    const created = {
-      ...enquiryPayload,
-      _id: `enq-${Date.now()}`,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    store.enquiries.unshift(created);
-    if (propertyId || propertyTitle) {
-      const prop = store.properties.find((p) => p._id === propertyId || p.title === propertyTitle);
-      if (prop) prop.enquiriesCount = (prop.enquiriesCount || 0) + 1;
-    }
-    store.analyticsEvents.unshift({
-      _id: `evt-${Date.now()}`,
-      eventType: 'enquiry_submit',
-      path: enquiryPayload.sourcePage,
-      propertyTitle: enquiryPayload.propertyTitle,
-      createdAt: new Date().toISOString(),
-    });
-    writeStore(store);
-    await notifyNewEnquiry(enquiryPayload, store.siteContent?.smtpConfig);
+    await notifyNewEnquiry({ ...enquiryPayload, reference: referenceFor(created._id) }, content.smtpConfig);
+
     return res.status(201).json({
-      enquiry: created,
-      message: 'Thank you! Your inquiry has been received. Our team will get back to you shortly.',
+      enquiry: { _id: created._id, reference: referenceFor(created._id) },
+      message: content.enquiryForm.successMessage,
     });
   } catch (error) {
-    return res.status(500).json({ message: error.message || 'Failed to submit enquiry' });
+    return sendError(res, error, 'Failed to submit enquiry');
   }
 });
 
 // GET /api/enquiries (Admin list all enquiries + SMTP config summary)
 router.get('/', protectAdmin, async (req, res) => {
   try {
-    if (isDbReady()) {
-      const [enquiries, siteDoc] = await Promise.all([Enquiry.findAll(), SiteContent.getMain()]);
-      const smtp = resolveSmtpSettings(siteDoc?.smtpConfig || {});
-      return res.json({
-        enquiries,
-        smtpConfigured: smtp.isConfigured,
-        smtpFromEmail: smtp.fromEmail,
-      });
-    }
-
-    const store = readStore();
-    const smtp = resolveSmtpSettings(store.siteContent?.smtpConfig || {});
+    res.set('Cache-Control', 'no-store');
+    const content = await getContent();
+    const enquiries = isDbReady() ? await Enquiry.findAll() : readStore().enquiries;
+    const smtp = resolveSmtpSettings(content.smtpConfig || {});
     return res.json({
-      enquiries: store.enquiries,
+      enquiries: enquiries.map(present),
       smtpConfigured: smtp.isConfigured,
       smtpFromEmail: smtp.fromEmail,
     });
   } catch (error) {
-    return res.status(500).json({ message: error.message || 'Failed to fetch enquiries' });
+    return sendError(res, error, 'Failed to fetch enquiries');
   }
 });
 
-// POST /api/enquiries/:id/reply (Admin reply via SMTP)
+// POST /api/enquiries/:id/reply (Admin reply via SMTP, with optional attachments)
 router.post('/:id/reply', protectAdmin, async (req, res) => {
   try {
-    const { id } = req.params;
-    const { subject, body } = req.body;
+    const subject = text(req.body.subject, 250).replace(/[\r\n]+/g, ' ');
+    const body = text(req.body.body, 10000);
+    if (!subject || !body) throw badRequest('Reply subject and message body are required');
 
-    if (!subject || !body) {
-      return res.status(400).json({ message: 'Reply subject and message body are required' });
-    }
+    const enquiry = await findEnquiry(req.params.id);
+    const files = await loadAttachments(req.body.attachmentIds);
+    const content = await getContent();
+    const brand = content.brand || {};
+    const reference = referenceFor(enquiry._id);
 
-    let enquiry;
-    let dbSmtpConfig = {};
-
-    if (isDbReady()) {
-      enquiry = await Enquiry.findById(id);
-      if (!enquiry) return res.status(404).json({ message: 'Enquiry not found' });
-      const siteDoc = await SiteContent.getMain();
-      dbSmtpConfig = siteDoc?.smtpConfig || {};
-    } else {
-      const store = readStore();
-      enquiry = store.enquiries.find((e) => e._id === id);
-      if (!enquiry) return res.status(404).json({ message: 'Enquiry not found' });
-      dbSmtpConfig = store.siteContent?.smtpConfig || {};
-    }
-
+    const contactLine = `${brand.topPhone || '+91 821 0025 303'} | ${brand.topEmail || 'sunlightrealtors@gmail.com'}`;
     const htmlBody = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1E293B;">
         <div style="background: #0B1E4B; padding: 20px 24px; border-bottom: 4px solid #F39C12;">
-          <h2 style="color: #FFFFFF; margin: 0; font-size: 20px;">SUNLIGHT REALTORS</h2>
-          <p style="color: #F39C12; margin: 4px 0 0; font-size: 13px; font-style: italic;">We Deliver Promises</p>
+          <h2 style="color: #FFFFFF; margin: 0; font-size: 20px;">${escapeHtml((brand.name || 'Sunlight Realtors').toUpperCase())}</h2>
+          <p style="color: #F39C12; margin: 4px 0 0; font-size: 13px; font-style: italic;">${escapeHtml(brand.tagline || 'We Deliver Promises')}</p>
         </div>
         <div style="padding: 24px; background: #FFFFFF; border: 1px solid #E5E7EB;">
           <p>Dear ${escapeHtml(enquiry.fullName)},</p>
-          <div style="white-space: pre-line; line-height: 1.6;">${body}</div>
+          <div style="white-space: pre-line; line-height: 1.6;">${escapeHtml(body)}</div>
           <hr style="margin: 24px 0; border: none; border-top: 1px solid #E5E7EB;" />
           <p style="font-size: 12px; color: #64748B;">
-            Sunlight Realtors | 1214 Sec 52 Gurugram<br/>
-            Phone: +91 821 0025 303 | Email: sunlightrealtors@gmail.com
+            Reference: ${reference}<br/>
+            ${escapeHtml(brand.name || 'Sunlight Realtors')} | ${escapeHtml(brand.address || '1214 Sec 52 Gurugram')}<br/>
+            ${escapeHtml(contactLine)}
           </p>
         </div>
       </div>
     `;
 
-    const mailResult = await sendEnquiryReplyEmail({
-      to: enquiry.email,
-      subject,
-      text: `Dear ${enquiry.fullName},\n\n${body}\n\nRegards,\nSunlight Realtors\n+91 821 0025 303 | sunlightrealtors@gmail.com`,
-      html: htmlBody,
-      dbSmtpConfig,
-    });
+    const attachments = [];
+    for (const file of files) {
+      attachments.push({ filename: file.originalName, contentType: file.mimeType, content: await storage.readAll(file) });
+    }
 
-    const replyRecord = {
+    const record = {
+      channel: 'email',
       subject,
       body,
       sentTo: enquiry.email,
       sentBy: req.user?.email || 'Admin',
       sentAt: new Date().toISOString(),
-      smtpMessageId: mailResult.messageId,
-      deliveryMode: mailResult.deliveryMode,
+      attachments: files.map(summarize),
     };
 
-    if (isDbReady()) {
-      enquiry = await Enquiry.addReply(id, replyRecord);
-    } else {
-      const store = readStore();
-      const target = store.enquiries.find((e) => e._id === id);
-      target.replies.push(replyRecord);
-      target.status = 'replied';
-      target.updatedAt = new Date().toISOString();
-      writeStore(store);
-      enquiry = target;
+    let mailResult;
+    try {
+      mailResult = await sendEnquiryReplyEmail({
+        to: enquiry.email,
+        replyTo: brand.topEmail,
+        subject,
+        text: `Dear ${enquiry.fullName},\n\n${body}\n\nReference: ${reference}\n\nRegards,\n${brand.name || 'Sunlight Realtors'}\n${contactLine}`,
+        html: htmlBody,
+        attachments,
+        dbSmtpConfig: content.smtpConfig || {},
+      });
+    } catch (error) {
+      console.error('[Reply Mail Error]', error.message);
+      const failed = await addToHistory(enquiry._id, { ...record, deliveryMode: 'failed' }, false);
+      return res.status(502).json({
+        enquiry: present(failed),
+        message: `The email was not sent: ${error.message}`,
+      });
     }
 
+    const updated = await addToHistory(
+      enquiry._id,
+      { ...record, smtpMessageId: mailResult.messageId, deliveryMode: mailResult.sent ? 'smtp' : 'not sent' },
+      mailResult.sent
+    );
+
     return res.json({
-      enquiry,
+      enquiry: present(updated),
       mailResult,
       message: mailResult.sent
-        ? `Reply sent via SMTP to ${enquiry.email}`
-        : `Reply logged (${mailResult.reason})`,
+        ? `Email accepted by the mail server for ${enquiry.email}`
+        : `Saved but NOT sent: ${mailResult.reason}`,
     });
   } catch (error) {
-    return res.status(500).json({ message: error.message || 'Failed to send reply' });
+    return sendError(res, error, 'Failed to send reply');
+  }
+});
+
+// POST /api/enquiries/:id/whatsapp — builds a click-to-chat link; WhatsApp itself sends nothing until the admin does
+router.post('/:id/whatsapp', protectAdmin, async (req, res) => {
+  try {
+    const message = text(req.body.message, 3000);
+    if (!message) throw badRequest('Write the WhatsApp message first');
+
+    const enquiry = await findEnquiry(req.params.id);
+    const phone = normalizePhone(enquiry.mobileNumber);
+    if (!phone) throw badRequest(`"${enquiry.mobileNumber}" is not a usable WhatsApp number`);
+
+    const files = await loadAttachments(req.body.attachmentIds);
+    // the links must open on the host that answers /api
+    const siteUrl = (process.env.PUBLIC_API_URL || process.env.SITE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
+    const links = files.map((f) => `${f.originalName}: ${siteUrl}${storage.mediaUrl(f)}?share=${signShare(f.id)}`);
+    const finalText = links.length ? `${message}\n\nDocuments (links valid for 7 days):\n${links.join('\n')}` : message;
+
+    const updated = await addToHistory(
+      enquiry._id,
+      {
+        channel: 'whatsapp',
+        body: message,
+        sentTo: `+${phone}`,
+        sentBy: req.user?.email || 'Admin',
+        sentAt: new Date().toISOString(),
+        deliveryMode: 'opened in WhatsApp',
+        attachments: files.map(summarize),
+      },
+      false
+    );
+
+    return res.json({
+      url: `https://wa.me/${phone}?text=${encodeURIComponent(finalText)}`,
+      enquiry: present(updated),
+      message: 'WhatsApp opened with your message. It is sent only when you press Send there.',
+    });
+  } catch (error) {
+    return sendError(res, error, 'Failed to prepare the WhatsApp message');
   }
 });
 
@@ -217,14 +298,12 @@ router.patch('/:id/status', protectAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const { status } = req.body;
-    if (!['new', 'replied', 'closed'].includes(status)) {
-      return res.status(400).json({ message: 'Invalid enquiry status' });
-    }
+    if (!['new', 'replied', 'closed'].includes(status)) throw badRequest('Invalid enquiry status');
 
     if (isDbReady()) {
       const updated = await Enquiry.updateStatus(id, status);
       if (!updated) return res.status(404).json({ message: 'Enquiry not found' });
-      return res.json({ enquiry: updated });
+      return res.json({ enquiry: present(updated) });
     }
 
     const store = readStore();
@@ -233,9 +312,9 @@ router.patch('/:id/status', protectAdmin, async (req, res) => {
     item.status = status;
     item.updatedAt = new Date().toISOString();
     writeStore(store);
-    return res.json({ enquiry: item });
+    return res.json({ enquiry: present(item) });
   } catch (error) {
-    return res.status(500).json({ message: error.message || 'Failed to update status' });
+    return sendError(res, error, 'Failed to update status');
   }
 });
 

@@ -1,5 +1,6 @@
 const { Pool } = require('pg');
 const { initSchema } = require('./schema');
+const { runMigrations } = require('./migrations');
 
 let pool = null;
 let dbConnected = false;
@@ -84,6 +85,7 @@ const connectDB = async () => {
     if (!hasSchema) {
       await initSchema(pool);
     }
+    await runMigrations(pool);
 
     dbConnected = true;
     lastDbError = null;

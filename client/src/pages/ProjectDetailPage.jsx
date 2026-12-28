@@ -9,8 +9,12 @@ import {
   MapPin,
   Download,
   PlayCircle,
-  X,
   ArrowLeft,
+  Phone,
+  CalendarDays,
+  Ruler,
+  Navigation,
+  FileText,
 } from 'lucide-react';
 import { api, getMediaUrl, trackEvent } from '../utils/api';
 import { useSite } from '../context/SiteContext';
@@ -18,18 +22,27 @@ import { getLogoUrl } from '../utils/brand';
 import { SeoHead } from '../components/SeoHead';
 import { PropertyCard } from '../components/PropertyCard';
 import { EnquiryModal } from '../components/EnquiryModal';
+import { Lightbox } from '../components/property/Lightbox';
+import { VideoGrid } from '../components/property/Videos';
+import { FloorPlans } from '../components/property/FloorPlans';
+import { EmiCalculator } from '../components/property/EmiCalculator';
+import { FaqList } from '../components/Faq';
+import { UnitSelect } from '../components/UnitSelect';
+import { isPlot, plotDisplay } from '../utils/units';
 
 export const ProjectDetailPage = () => {
   const { slug } = useParams();
-  const { siteContent } = useSite();
+  const { siteContent, areaUnit } = useSite();
   const [property, setProperty] = useState(null);
   const [related, setRelated] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [lightboxImg, setLightboxImg] = useState('');
-  const [floorPlanModalOpen, setFloorPlanModalOpen] = useState(false);
+  const [lightbox, setLightbox] = useState(null);
+  const [modal, setModal] = useState(null);
 
   useEffect(() => {
+    setModal(null);
+    setLightbox(null);
     let active = true;
     const loadProperty = async () => {
       try {
@@ -83,12 +96,38 @@ export const ProjectDetailPage = () => {
 
   const brand = siteContent?.brand || {};
   const waNum = (property.whatsappNumber || brand.whatsappNumber || '918210025303').replace(/[^0-9]/g, '');
+  const text = siteContent?.pageText || {};
   const waMessage = encodeURIComponent(
-    `Hello Sunlight Realtors, I am interested in ${property.title} (${property.location}). Please share details and price list.`
+    (siteContent?.enquiryForm?.whatsappTemplate || 'I am interested in {property} ({location}).')
+      .replaceAll('{property}', property.title)
+      .replaceAll('{location}', property.location)
   );
-  const gallery = property.galleryImages?.length
-    ? property.galleryImages
-    : [property.coverImage, property.heroBannerImage].filter(Boolean);
+  // The cover (primary) image leads the gallery.
+  const gallery = [...new Set([property.coverImage, ...(property.galleryImages || [])].filter(Boolean))];
+  const plot = isPlot(property.category) ? plotDisplay(property, areaUnit, siteContent?.measurement) : null;
+  const videos = property.videos?.length
+    ? property.videos
+    : property.videoWalkthroughUrl
+    ? [{ url: property.videoWalkthroughUrl, title: '', poster: '' }]
+    : [];
+  const floorPlans = property.floorPlans || [];
+  const priceList = property.priceList || [];
+  const faqs = property.faqs || [];
+  const hasOverview = (property.overviewPoints || []).length > 0;
+  const hasAmenities = (property.amenities || []).length > 0;
+  const sections = [
+    ['overview', 'Overview', hasOverview],
+    ['price-list', text.priceListHeading || 'Price List', priceList.length],
+    ['amenities', 'Amenities', hasAmenities],
+    ['location', 'Location', true],
+    ['gallery', 'Gallery', gallery.length],
+    ['videos', 'Videos', videos.length],
+    ['floor-plans', 'Floor Plans', floorPlans.length],
+    ['faqs', 'FAQs', faqs.length],
+  ].filter(([, , show]) => show);
+  const trackWhatsapp = () =>
+    trackEvent('whatsapp_click', { propertySlug: property.slug, propertyTitle: property.title });
+  const action = 'inline-flex items-center gap-2 font-semibold text-sm px-5 py-2.5 rounded shadow transition-colors';
 
   return (
     <>
@@ -135,7 +174,7 @@ export const ProjectDetailPage = () => {
 
       {/* Header Strip matching gic-smart-world-Details_page_6 */}
       <section className="bg-white border-b border-slate-200 py-8 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
           <div className="flex items-start sm:items-center gap-5">
             <div className="bg-white border border-slate-200 rounded-md p-2.5 shadow-sm shrink-0 hidden sm:block">
               <img
@@ -155,21 +194,30 @@ export const ProjectDetailPage = () => {
                 <MapPin className="w-4 h-4 text-[#F39C12] shrink-0" />
                 <span>{property.location}</span>
               </p>
-              <a
-                href={`https://wa.me/${waNum}?text=${waMessage}`}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() =>
-                  trackEvent('whatsapp_click', {
-                    propertySlug: property.slug,
-                    propertyTitle: property.title,
-                  })
-                }
-                className="mt-4 inline-flex items-center gap-2 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-semibold text-sm px-5 py-2.5 rounded shadow transition-colors"
-              >
-                <MessageCircle className="w-4 h-4 fill-current" />
-                <span>WhatsApp</span>
-              </a>
+              {property.reraNumber && <p className="text-xs text-slate-500 mt-1">RERA: {property.reraNumber}</p>}
+              <div className="mt-4 flex flex-wrap gap-2">
+                <a
+                  href={`https://wa.me/${waNum}?text=${waMessage}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={trackWhatsapp}
+                  className={`${action} bg-[#25D366] hover:bg-[#1ebe5d] text-white`}
+                >
+                  <MessageCircle className="w-4 h-4 fill-current" />
+                  <span>WhatsApp</span>
+                </a>
+                <button type="button" onClick={() => setModal('enquiry')} className={`${action} bg-[#F39C12] hover:bg-[#D9820B] text-white`}>
+                  <Phone className="w-4 h-4" /> Enquire Now
+                </button>
+                <button type="button" onClick={() => setModal('visit')} className={`${action} bg-[#0B1E4B] hover:bg-[#162F6A] text-white`}>
+                  <CalendarDays className="w-4 h-4" /> Book Site Visit
+                </button>
+                {videos.length > 0 && (
+                  <a href="#videos" className={`${action} border border-[#0B1E4B] text-[#0B1E4B] hover:bg-slate-100`}>
+                    <PlayCircle className="w-4 h-4" /> Watch Video
+                  </a>
+                )}
+              </div>
             </div>
           </div>
 
@@ -177,13 +225,16 @@ export const ProjectDetailPage = () => {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 lg:gap-6 bg-[#F8FAFC] p-5 rounded-lg border border-slate-200">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-cyan-50 text-[#00AEEF] flex items-center justify-center shrink-0">
-                <BedDouble className="w-5 h-5" />
+                {plot ? <Ruler className="w-5 h-5" /> : <BedDouble className="w-5 h-5" />}
               </div>
               <div>
-                <p className="text-[11px] uppercase tracking-wide text-slate-500 font-medium">Configuration</p>
-                <p className="text-sm font-bold text-[#00AEEF]">
-                  {property.configuration || `${property.bedrooms} BHK`}
+                <p className="text-[11px] uppercase tracking-wide text-slate-500 font-medium">
+                  {plot ? 'Plot Size' : 'Configuration'}
                 </p>
+                <p className="text-sm font-bold text-[#00AEEF]">
+                  {plot ? plot.text : property.configuration || `${property.bedrooms} BHK`}
+                </p>
+                {plot?.size && <UnitSelect value={plot.unit} className="mt-1" />}
               </div>
             </div>
             <div className="flex items-center gap-3">
@@ -208,9 +259,20 @@ export const ProjectDetailPage = () => {
         </div>
       </section>
 
+      {/* Jump links to the sections below */}
+      <nav aria-label="Property sections" className="bg-white border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex gap-5 overflow-x-auto">
+          {sections.map(([id, label]) => (
+            <a key={id} href={`#${id}`} className="py-3 text-sm font-semibold text-[#0B1E4B] hover:text-[#F39C12] whitespace-nowrap">
+              {label}
+            </a>
+          ))}
+        </div>
+      </nav>
+
       {/* Band 1: Project Overview (White, Image Left + Checklist Right) */}
-      {(property.overviewPoints || []).length > 0 && (
-        <section className="py-14 bg-white">
+      {hasOverview && (
+        <section id="overview" className="py-14 bg-white scroll-mt-24">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-6">
               <img
@@ -299,8 +361,38 @@ export const ProjectDetailPage = () => {
         </section>
       )}
 
+      {priceList.length > 0 && (
+        <section id="price-list" className="py-14 bg-white scroll-mt-24">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6">
+            <h2 className="text-2xl sm:text-3xl font-bold text-center text-[#0B1E4B] font-heading mb-6">
+              {text.priceListHeading || 'Price List'}
+            </h2>
+            <div className="overflow-x-auto border border-slate-200 rounded-lg">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-[#0B1E4B] text-white">
+                  <tr>
+                    <th className="py-3 px-4">Unit</th>
+                    <th className="py-3 px-4">Size</th>
+                    <th className="py-3 px-4">Price</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {priceList.map((row, i) => (
+                    <tr key={i}>
+                      <td className="py-3 px-4 font-semibold text-[#0B1E4B]">{row.unit}</td>
+                      <td className="py-3 px-4">{row.size}</td>
+                      <td className="py-3 px-4 text-[#F39C12] font-semibold">{row.price}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Band 4: Location (#F4F5F7, Map Left + Distances Right) */}
-      <section className="py-14 bg-[#F4F5F7]">
+      <section id="location" className="py-14 bg-[#F4F5F7] scroll-mt-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6">
             <div className="bg-white p-2 rounded-lg shadow-md border border-slate-200">
@@ -320,6 +412,14 @@ export const ProjectDetailPage = () => {
               {property.locationTitle || 'Location'}
             </h2>
             <p className="text-sm text-slate-600 font-medium">{property.location}</p>
+            <a
+              href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${property.title}, ${property.location}`)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#F39C12] hover:text-[#0B1E4B]"
+            >
+              <Navigation className="w-4 h-4" /> Get Directions
+            </a>
             <ul className="space-y-3">
               {(property.locationAdvantages || []).map((adv, idx) => (
                 <li key={idx} className="flex items-start gap-3 text-sm sm:text-[15px] text-slate-700">
@@ -366,8 +466,8 @@ export const ProjectDetailPage = () => {
       )}
 
       {/* Band 6: Sports & Outdoor Amenities (#F4F5F7, Image Left + Checklist Right) */}
-      {(property.amenities || []).length > 0 && (
-        <section className="py-14 bg-[#F4F5F7]">
+      {hasAmenities && (
+        <section id="amenities" className="py-14 bg-[#F4F5F7] scroll-mt-24">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-6">
               <img
@@ -396,19 +496,19 @@ export const ProjectDetailPage = () => {
         </section>
       )}
 
-      {/* Band 7: GALLERY & 360 Walkthrough Video */}
-      <section className="py-14 bg-white">
+      {/* Band 7: Gallery and walkthrough videos */}
+      <section id="gallery" className="py-14 bg-white scroll-mt-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
           <div>
             <h2 className="text-2xl sm:text-3xl font-bold text-center text-[#0B1E4B] font-heading mb-8">
-              GALLERY
+              {text.galleryHeading || 'GALLERY'}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {gallery.map((imgUrl, idx) => (
                 <button
                   type="button"
                   key={`${imgUrl}-${idx}`}
-                  onClick={() => setLightboxImg(getMediaUrl(imgUrl))}
+                  onClick={() => setLightbox(idx)}
                   className="h-52 rounded-lg overflow-hidden shadow border border-slate-200 group"
                 >
                   <img
@@ -422,19 +522,12 @@ export const ProjectDetailPage = () => {
             </div>
           </div>
 
-          <div className="max-w-4xl mx-auto">
+          <div id="videos" className="max-w-4xl mx-auto scroll-mt-28">
             <h2 className="text-2xl sm:text-3xl font-bold text-center text-[#0B1E4B] font-heading mb-6">
-              360° Walkthrough Video
+              {text.videoHeading || '360° Walkthrough Video'}
             </h2>
-            {property.videoWalkthroughUrl ? (
-              <div className="aspect-video rounded-xl overflow-hidden shadow-lg border border-slate-200">
-                <iframe
-                  title={`${property.title} 360 Walkthrough`}
-                  src={property.videoWalkthroughUrl}
-                  className="w-full h-full"
-                  allowFullScreen
-                />
-              </div>
+            {videos.length > 0 ? (
+              <VideoGrid videos={videos} fallbackPoster={property.heroBannerImage || property.coverImage} />
             ) : (
               <div className="relative h-64 sm:h-80 rounded-xl overflow-hidden shadow-lg bg-[#050D24] flex items-center justify-center">
                 <img
@@ -444,17 +537,28 @@ export const ProjectDetailPage = () => {
                 />
                 <button
                   type="button"
-                  onClick={() => setFloorPlanModalOpen(true)}
+                  onClick={() => setModal('visit')}
                   className="relative z-10 inline-flex items-center gap-2.5 bg-[#F39C12] hover:bg-[#D9820B] text-white font-semibold px-6 py-3.5 rounded-full shadow-xl transition-transform hover:scale-105"
                 >
                   <PlayCircle className="w-6 h-6" />
-                  <span>Request Live Virtual Walkthrough</span>
+                  <span>{text.videoRequestLabel || 'Request Live Virtual Walkthrough'}</span>
                 </button>
               </div>
             )}
           </div>
         </div>
       </section>
+
+      {floorPlans.length > 0 && (
+        <section id="floor-plans" className="py-14 bg-[#F4F5F7] scroll-mt-24">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6">
+            <h2 className="text-2xl sm:text-3xl font-bold text-center text-[#0B1E4B] font-heading mb-8">
+              {text.floorPlanHeading || 'Floor Plans'}
+            </h2>
+            <FloorPlans plans={floorPlans} />
+          </div>
+        </section>
+      )}
 
       {/* Band 8: Dark Navy Download Floor Plan Banner */}
       <section className="relative py-16 bg-[#0B1E4B] overflow-hidden text-white">
@@ -464,19 +568,40 @@ export const ProjectDetailPage = () => {
           className="absolute inset-0 w-full h-full object-cover opacity-25 blur-[2px]"
         />
         <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-5">
-          <h2 className="text-2xl sm:text-4xl font-bold font-heading">Download Floor Plan</h2>
+          <h2 className="text-2xl sm:text-4xl font-bold font-heading">{text.downloadHeading || 'Download Floor Plan'}</h2>
           <p className="text-sm sm:text-base text-slate-200 max-w-xl mx-auto">
-            Get detailed unit floor plans, carpet area dimensions, and updated payment plans for{' '}
+            {text.downloadText || 'Get detailed unit floor plans and updated payment plans for'}{' '}
             <strong className="text-[#F39C12]">{property.title}</strong>.
           </p>
           <button
             type="button"
-            onClick={() => setFloorPlanModalOpen(true)}
+            onClick={() => setModal('floorplan')}
             className="inline-flex items-center gap-2 bg-[#F39C12] hover:bg-[#D9820B] text-white font-bold text-sm px-7 py-3.5 rounded shadow-lg transition-all"
           >
-            <Download className="w-4 h-4" />
-            <span>Download Floor Plan</span>
+            {property.floorPlanBrochureUrl ? <FileText className="w-4 h-4" /> : <Download className="w-4 h-4" />}
+            <span>{text.downloadButton || 'Download Floor Plan'}</span>
           </button>
+        </div>
+      </section>
+
+      <section className="py-14 bg-white">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 space-y-12">
+          {property.priceNumericLakhs > 0 && (
+            <div>
+              <h2 className="text-2xl sm:text-3xl font-bold text-center text-[#0B1E4B] font-heading mb-6">
+                {text.emiHeading || 'EMI Calculator'}
+              </h2>
+              <EmiCalculator key={property._id} priceLakhs={property.priceNumericLakhs} />
+            </div>
+          )}
+          {faqs.length > 0 && (
+            <div id="faqs" className="scroll-mt-24">
+              <h2 className="text-2xl sm:text-3xl font-bold text-center text-[#0B1E4B] font-heading mb-6">
+                {text.faqHeading || 'Frequently Asked Questions'}
+              </h2>
+              <FaqList items={faqs} />
+            </div>
+          )}
         </div>
       </section>
 
@@ -485,7 +610,7 @@ export const ProjectDetailPage = () => {
         <section className="py-16 bg-[#F8F9FA]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
             <h2 className="text-2xl sm:text-3xl font-bold text-[#0B1E4B] font-heading mb-8">
-              Properties You May Like
+              {text.relatedHeading || 'Properties You May Like'}
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {related.map((item) => (
@@ -496,29 +621,16 @@ export const ProjectDetailPage = () => {
         </section>
       )}
 
-      {/* Lightbox */}
-      {lightboxImg && (
-        <div
-          onClick={() => setLightboxImg('')}
-          className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4"
-        >
-          <button
-            type="button"
-            onClick={() => setLightboxImg('')}
-            className="absolute top-5 right-5 text-white bg-black/50 p-2 rounded-full"
-          >
-            <X className="w-6 h-6" />
-          </button>
-          <img src={lightboxImg} alt="Full View" className="max-w-full max-h-[85vh] rounded shadow-2xl" />
-        </div>
+      {lightbox !== null && (
+        <Lightbox images={gallery} start={lightbox} title={property.title} onClose={() => setLightbox(null)} />
       )}
 
-      {/* Floor Plan / Brochure Modal */}
       <EnquiryModal
-        isOpen={floorPlanModalOpen}
-        onClose={() => setFloorPlanModalOpen(false)}
+        isOpen={modal !== null}
+        mode={modal || 'floorplan'}
+        onClose={() => setModal(null)}
         property={property}
-        source="Floor Plan Download"
+        source={{ floorplan: 'Floor Plan Download', enquiry: 'Property Page', visit: 'Site Visit Request' }[modal]}
       />
     </>
   );

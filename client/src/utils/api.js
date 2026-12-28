@@ -9,13 +9,20 @@ const API_BASE =
     ? '/api'
     : `${rawApiBase.replace(/\/+$/, '').replace(/\/api$/, '')}/api`; // the server only answers under /api
 
+// Empty when the API shares the website's origin.
+const API_ORIGIN = API_BASE.replace(/\/api$/, '');
+
+export const TOKEN_KEY = 'sunlight_admin_token';
+export const SIGNED_OUT_EVENT = 'sunlight-admin-signed-out';
+export const FALLBACK_IMAGE = '/images/hero-home.jpg';
+
 export const api = axios.create({
   baseURL: API_BASE,
-  timeout: 15000,
+  timeout: 20000,
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('sunlight_admin_token');
+  const token = localStorage.getItem(TOKEN_KEY);
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -26,12 +33,29 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const reqUrl = error.config?.url || '';
+    // Only a rejected token ends the session. Network or server trouble never signs anyone out.
     if (error.response?.status === 401 && !reqUrl.includes('/auth/login') && !reqUrl.includes('/auth/verify-otp')) {
-      localStorage.removeItem('sunlight_admin_token');
+      if (localStorage.getItem(TOKEN_KEY)) {
+        localStorage.removeItem(TOKEN_KEY);
+        window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+      }
     }
     return Promise.reject(error);
   }
 );
+
+export const errorMessage = (error, fallback) => error?.response?.data?.message || fallback;
+
+// Reads every page of the listing API.
+export const fetchAllProperties = async (params = {}) => {
+  const first = await api.get('/properties', { params: { ...params, limit: 100, page: 1 } });
+  const all = [...(first.data.properties || [])];
+  for (let page = 2; page <= (first.data.totalPages || 1); page += 1) {
+    const res = await api.get('/properties', { params: { ...params, limit: 100, page } });
+    all.push(...(res.data.properties || []));
+  }
+  return all;
+};
 
 export const trackEvent = (eventType, payload = {}) => {
   const send = () => {
@@ -54,9 +78,9 @@ export const trackEvent = (eventType, payload = {}) => {
 };
 
 export const getMediaUrl = (url) => {
-  if (!url) return '/images/hero-home.jpg';
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('/')) {
-    return url;
-  }
-  return `/${url}`;
+  if (!url) return FALLBACK_IMAGE;
+  if (/^https?:\/\//i.test(url)) return url;
+  const path = url.startsWith('/') ? url : `/${url}`;
+  // Uploaded files are served by the API, which may be on another host than the website.
+  return path.startsWith('/api/media/') || path.startsWith('/uploads/') ? `${API_ORIGIN}${path}` : path;
 };

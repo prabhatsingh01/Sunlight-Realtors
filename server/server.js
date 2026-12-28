@@ -18,6 +18,7 @@ const siteContentRoutes = require('./routes/siteContent');
 const enquiryRoutes = require('./routes/enquiries');
 const analyticsRoutes = require('./routes/analytics');
 const seoRoutes = require('./routes/seo');
+const mediaRoutes = require('./routes/media');
 
 const app = express();
 
@@ -91,6 +92,7 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+app.use('/api/media', mediaRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/properties', propertyRoutes);
 app.use('/api/site-content', siteContentRoutes);
@@ -113,8 +115,9 @@ if (!process.env.VERCEL && fs.existsSync(clientDist)) {
 // Centralized error handler
 app.use((err, req, res, next) => {
   console.error('[Server Error]', err);
-  res.status(err.status || 500).json({
-    message: err.message || 'Internal Server Error',
+  const status = err.status || (err.name === 'MulterError' ? 400 : 500);
+  res.status(status).json({
+    message: status < 500 ? err.message : 'Internal Server Error',
   });
 });
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Target,
   Trophy,
@@ -8,17 +8,79 @@ import {
   Play,
   Star,
   ArrowRight,
-  X,
+  ChevronLeft,
+  ChevronRight,
+  Search,
 } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import { SeoHead } from '../components/SeoHead';
 import { PropertyCard } from '../components/PropertyCard';
 import { getMediaUrl, trackEvent } from '../utils/api';
+import { Modal } from '../components/Modal';
+import { FaqList } from '../components/Faq';
+import { toEmbedUrl } from '../components/property/Videos';
 
 const PILLAR_ICONS = {
   target: Target,
   trophy: Trophy,
   'heart-handshake': HeartHandshake,
+};
+
+// Admin-managed banners rotate; with none published the single hero below is shown.
+const useSlides = (slides) => {
+  const [index, setIndex] = useState(0);
+  const count = slides.length;
+  useEffect(() => {
+    if (count < 2) return undefined;
+    const timer = setTimeout(() => setIndex((i) => (i + 1) % count), 6000);
+    return () => clearTimeout(timer);
+  }, [index, count]);
+  const current = count ? index % count : 0;
+  return { current, go: (i) => setIndex((i + count) % count) };
+};
+
+const PropertySearch = ({ properties, categories, heading }) => {
+  const navigate = useNavigate();
+  const [query, setQuery] = useState({ search: '', category: '', location: '', maxPrice: '' });
+  const locations = [...new Set(properties.map((p) => p.location).filter(Boolean))].sort();
+  const set = (key) => (e) => setQuery({ ...query, [key]: e.target.value });
+  const submit = (e) => {
+    e.preventDefault();
+    const params = new URLSearchParams(Object.entries(query).filter(([, v]) => v));
+    navigate(`/feature-projects?${params}`);
+  };
+  const control = 'w-full px-3 py-2.5 bg-white border border-slate-300 rounded text-sm focus:outline-none focus:border-[#0B1E4B]';
+
+  return (
+    <section className="pt-10 bg-white">
+      <form onSubmit={submit} role="search" className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="bg-[#F8F9FA] border border-slate-200 rounded-lg p-4 shadow-sm">
+          <h2 className="text-base font-bold text-[#0B1E4B] font-heading mb-3">{heading}</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <input value={query.search} onChange={set('search')} placeholder="Project, sector or builder" aria-label="Search" className={control} />
+            <select value={query.category} onChange={set('category')} aria-label="Property type" className={control}>
+              <option value="">All Property Types</option>
+              {categories.map((c) => <option key={c.slug || c.name} value={c.name}>{c.name}</option>)}
+            </select>
+            <select value={query.location} onChange={set('location')} aria-label="Location" className={control}>
+              <option value="">All Locations</option>
+              {locations.map((l) => <option key={l}>{l}</option>)}
+            </select>
+            <select value={query.maxPrice} onChange={set('maxPrice')} aria-label="Budget" className={control}>
+              <option value="">Any Budget</option>
+              <option value="150">Up to ₹1.50 Cr</option>
+              <option value="200">Up to ₹2.00 Cr</option>
+              <option value="250">Up to ₹2.50 Cr</option>
+              <option value="350">Up to ₹3.50 Cr</option>
+            </select>
+            <button type="submit" className="inline-flex items-center justify-center gap-2 bg-[#F39C12] hover:bg-[#D9820B] text-white font-semibold text-sm px-5 py-2.5 rounded">
+              <Search className="w-4 h-4" /> Search
+            </button>
+          </div>
+        </div>
+      </form>
+    </section>
+  );
 };
 
 export const HomePage = ({ isAboutPage = false }) => {
@@ -29,12 +91,24 @@ export const HomePage = ({ isAboutPage = false }) => {
     trackEvent('page_view');
   }, [isAboutPage]);
 
-  const hero = siteContent?.homeHero || {};
+  const baseHero = siteContent?.homeHero || {};
+  const slides = !isAboutPage ? (baseHero.slides || []).filter((s) => s.image) : [];
+  const slider = useSlides(slides);
+  const slide = slides[slider.current];
+  const hero = slide ? { ...slide, backgroundImage: slide.image } : baseHero;
+  const text = siteContent?.pageText || {};
+  const services = siteContent?.services || {};
+  const faqs = siteContent?.faqSection?.items || [];
+  const categories = siteContent?.categories || [];
   const pillars = siteContent?.pillars || [];
   const dreams = siteContent?.buildingDreams || {};
   const why = siteContent?.whyChooseUs || {};
   const feedback = siteContent?.feedbackSection || {};
-  const featuredProps = (properties || []).slice(0, 3);
+  // Exactly the projects the admin chose, in the admin's order.
+  const featuredProps = (properties || [])
+    .filter((p) => p.featured && p.featuredVisible !== false)
+    .sort((a, b) => (a.featuredOrder || 0) - (b.featuredOrder || 0))
+    .slice(0, siteContent?.featuredSettings?.maxItems || 6);
 
   return (
     <>
@@ -70,6 +144,33 @@ export const HomePage = ({ isAboutPage = false }) => {
           className="absolute inset-0 w-full h-full object-cover"
         />
         <div className="absolute inset-0 bg-[#050D24]/70" />
+
+        {slides.length > 1 && (
+          <>
+            {[[-1, ChevronLeft, 'left-3', 'Previous banner'], [1, ChevronRight, 'right-3', 'Next banner']].map(([step, Icon, side, label]) => (
+              <button
+                key={label}
+                type="button"
+                aria-label={label}
+                onClick={() => slider.go(slider.current + step)}
+                className={`absolute z-20 top-1/2 -translate-y-1/2 ${side} hidden sm:flex p-2 rounded-full bg-black/40 hover:bg-[#F39C12]`}
+              >
+                <Icon className="w-6 h-6" />
+              </button>
+            ))}
+            <div className="absolute z-20 bottom-24 inset-x-0 flex justify-center gap-2">
+              {slides.map((s, i) => (
+                <button
+                  key={`${s.image}-${i}`}
+                  type="button"
+                  aria-label={`Show banner ${i + 1}`}
+                  onClick={() => slider.go(i)}
+                  className={`w-2.5 h-2.5 rounded-full ${i === slider.current ? 'bg-[#F39C12]' : 'bg-white/60'}`}
+                />
+              ))}
+            </div>
+          </>
+        )}
 
         <div className="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 pt-10 pb-24">
           <h1 className="text-3xl sm:text-5xl font-bold text-[#F39C12] tracking-tight font-heading drop-shadow">
@@ -116,6 +217,10 @@ export const HomePage = ({ isAboutPage = false }) => {
             })}
           </div>
         </section>
+      )}
+
+      {!isAboutPage && (
+        <PropertySearch properties={properties || []} categories={categories} heading={text.searchHeading || 'Find your property'} />
       )}
 
       {/* Building Dreams Into Reality Since 2008 */}
@@ -241,11 +346,9 @@ export const HomePage = ({ isAboutPage = false }) => {
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
               <div>
                 <h2 className="text-2xl sm:text-3xl font-bold text-[#0B1E4B] font-heading">
-                  Featured Projects
+                  {siteContent?.featuredSettings?.heading || text.featuredHeading || 'Featured Projects'}
                 </h2>
-                <p className="mt-3 text-sm text-slate-600">
-                  Verified residential apartments, builder floors &amp; townships across Gurugram &amp; Sohna.
-                </p>
+                <p className="mt-3 text-sm text-slate-600">{text.featuredSubtitle}</p>
               </div>
               <Link
                 to="/feature-projects"
@@ -260,6 +363,39 @@ export const HomePage = ({ isAboutPage = false }) => {
                 <PropertyCard key={prop._id} property={prop} />
               ))}
             </div>
+          </div>
+        </section>
+      )}
+
+      {(services.items || []).length > 0 && (
+        <section className="py-16 bg-white">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6">
+            <div className="text-center max-w-2xl mx-auto mb-10">
+              <h2 className="text-2xl sm:text-3xl font-bold text-[#0B1E4B] font-heading">{services.heading}</h2>
+              {services.subtitle && <p className="mt-3 text-sm text-slate-600">{services.subtitle}</p>}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {services.items.map((item, i) => (
+                <div key={`${item.title}-${i}`} className="bg-white rounded-md border border-slate-100 shadow-lg overflow-hidden">
+                  {item.image && <img src={getMediaUrl(item.image)} alt={item.title} loading="lazy" className="w-full h-40 object-cover" />}
+                  <div className="p-6">
+                    <h3 className="text-lg font-bold text-[#0B1E4B] font-heading">{item.title}</h3>
+                    <p className="mt-2 text-sm text-slate-600 leading-relaxed">{item.description}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {faqs.length > 0 && (
+        <section className="py-16 bg-[#F8F9FA]">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6">
+            <h2 className="text-2xl sm:text-3xl font-bold text-center text-[#0B1E4B] font-heading mb-8">
+              {text.faqHeading || 'Frequently Asked Questions'}
+            </h2>
+            <FaqList items={faqs} />
           </div>
         </section>
       )}
@@ -310,44 +446,33 @@ export const HomePage = ({ isAboutPage = false }) => {
 
       {/* Video / Story Modal */}
       {videoOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg max-w-2xl w-full overflow-hidden shadow-2xl">
-            <div className="bg-[#0B1E4B] text-white px-5 py-3 flex items-center justify-between">
-              <span className="font-semibold text-sm">Sunlight Realtors — We Deliver Promises</span>
-              <button type="button" onClick={() => setVideoOpen(false)}>
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="p-6 text-center space-y-4">
-              {why.videoUrl ? (
-                <iframe
-                  title="Sunlight Realtors Overview"
-                  src={why.videoUrl}
-                  className="w-full h-72 rounded"
-                  allowFullScreen
-                />
+        <Modal title="Sunlight Realtors — We Deliver Promises" onClose={() => setVideoOpen(false)}>
+          <div className="p-6 text-center space-y-4">
+            {why.videoUrl ? (
+              why.videoUrl.startsWith('/api/media/') ? (
+                <video src={getMediaUrl(why.videoUrl)} controls autoPlay playsInline className="w-full max-h-[60vh] rounded bg-black" />
               ) : (
-                <>
-                  <img
-                    src={getMediaUrl(why.showcaseImage || '/images/commercial-hub.jpg')}
-                    alt="Sunlight Realtors Showcase"
-                    className="w-full h-64 object-cover rounded"
-                  />
-                  <p className="text-sm text-slate-600">
-                    Serving homebuyers & investors across Gurugram, Manesar, and Sohna since 2008 with verified projects and end-to-end RERA clarity.
-                  </p>
-                  <Link
-                    to="/feature-projects"
-                    onClick={() => setVideoOpen(false)}
-                    className="inline-block bg-[#F39C12] text-white px-6 py-2.5 rounded text-sm font-semibold"
-                  >
-                    Explore Verified Properties
-                  </Link>
-                </>
-              )}
-            </div>
+                <iframe title="Sunlight Realtors Overview" src={toEmbedUrl(why.videoUrl)} className="w-full aspect-video rounded" allowFullScreen />
+              )
+            ) : (
+              <>
+                <img
+                  src={getMediaUrl(why.showcaseImage || '/images/commercial-hub.jpg')}
+                  alt="Sunlight Realtors Showcase"
+                  className="w-full h-64 object-cover rounded"
+                />
+                <p className="text-sm text-slate-600">{why.description}</p>
+                <Link
+                  to="/feature-projects"
+                  onClick={() => setVideoOpen(false)}
+                  className="inline-block bg-[#F39C12] text-white px-6 py-2.5 rounded text-sm font-semibold"
+                >
+                  Explore Verified Properties
+                </Link>
+              </>
+            )}
           </div>
-        </div>
+        </Modal>
       )}
     </>
   );

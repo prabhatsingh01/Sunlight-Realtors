@@ -34,10 +34,8 @@ export const BuildersPage = () => {
 
       <section className="bg-[#0B1E4B] text-white py-12 border-b-4 border-[#F39C12]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 text-center">
-          <h1 className="text-3xl sm:text-4xl font-bold font-heading">Partner Builders &amp; Developers</h1>
-          <p className="mt-3 text-sm text-slate-300 max-w-2xl mx-auto">
-            We collaborate exclusively with reputed real-estate developers delivering timely possession and verified developments across Gurugram and Sohna.
-          </p>
+          <h1 className="text-3xl sm:text-4xl font-bold font-heading">{siteContent?.pageText?.buildersBannerTitle || 'Partner Builders & Developers'}</h1>
+          <p className="mt-3 text-sm text-slate-300 max-w-2xl mx-auto">{siteContent?.pageText?.buildersBannerText}</p>
         </div>
       </section>
 
