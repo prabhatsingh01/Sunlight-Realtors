@@ -39,7 +39,7 @@ export const MapEmbed = ({ src, link, title, className = 'h-72 sm:h-80' }) => {
 
   return (
     <div ref={box} className={`relative w-full bg-slate-100 ${className}`}>
-      {near && (
+      {near && src && (
         <iframe
           key={src}
           title={title}

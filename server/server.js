@@ -19,6 +19,7 @@ const enquiryRoutes = require('./routes/enquiries');
 const analyticsRoutes = require('./routes/analytics');
 const seoRoutes = require('./routes/seo');
 const mediaRoutes = require('./routes/media');
+const mapRoutes = require('./routes/maps');
 
 const app = express();
 
@@ -102,6 +103,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/media', mediaRoutes);
+app.use('/api/maps', mapRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/properties', propertyRoutes);
 app.use('/api/site-content', siteContentRoutes);

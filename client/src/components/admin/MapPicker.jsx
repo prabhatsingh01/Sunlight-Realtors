@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Loader2, Search, Trash2 } from 'lucide-react';
-import { hasPosition, parseCoordinates } from '../../utils/map';
+import { hasPosition, isEmbeddable, parseCoordinates } from '../../utils/map';
+import { api } from '../../utils/api';
 import { Labeled, inputClass } from './fields';
 
 // OpenStreetMap tiles and its Nominatim address search: no API key or billing account.
@@ -26,7 +27,7 @@ const geocode = async (path) => {
 
 const round = (n) => Math.round(n * 1e6) / 1e6;
 
-export default function MapPicker({ latitude, longitude, address, fallbackQuery, onChange }) {
+export default function MapPicker({ latitude, longitude, address, fallbackQuery, link, onChange }) {
   const container = useRef(null);
   const map = useRef(null);
   const marker = useRef(null);
@@ -38,6 +39,9 @@ export default function MapPicker({ latitude, longitude, address, fallbackQuery,
   const [results, setResults] = useState([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [linkNote, setLinkNote] = useState('');
+  const linkRequest = useRef(0);
+  const linkTimer = useRef(null);
   const pinned = hasPosition(latitude, longitude);
 
   // Saves the point at once, then fills in its address when the lookup answers.
@@ -111,6 +115,43 @@ export default function MapPicker({ latitude, longitude, address, fallbackQuery,
     select(lat, lng, label);
   };
 
+  const locate = async (url) => (await api.get('/maps/resolve', { params: { url } })).data.location;
+
+  // Moves the pin to wherever the pasted Google Maps link points.
+  const followLink = async (url, request) => {
+    setLinkNote('Finding the location in this link...');
+    try {
+      const found = await locate(url);
+      if (request !== linkRequest.current) return;
+      if (found?.latitude !== undefined) {
+        goTo(found.latitude, found.longitude);
+        setLinkNote('The pin is now at the location in your link. Save the property to keep it.');
+      } else if (found?.query) {
+        latest.current += 1;
+        change.current({ latitude: '', longitude: '', mapAddress: '' });
+        setLinkNote(`This link names a place without an exact position. The property page will show "${found.query}".`);
+      } else setLinkNote('No location was found in this link. Open the place in Google Maps, press Share and copy that link.');
+    } catch {
+      if (request === linkRequest.current) setLinkNote('The link could not be checked just now. Save the property and the link will still be used.');
+    }
+  };
+
+  const onLink = (value) => {
+    // A pasted <iframe> snippet: keep only its address.
+    const url = (/<iframe[^>]*\ssrc=["']([^"']+)["']/i.exec(value)?.[1] || value).replace(/&amp;/g, '&').trim();
+    onChange({ mapEmbedUrl: url });
+    const request = ++linkRequest.current;
+    clearTimeout(linkTimer.current);
+    setLinkNote('');
+    if (/^https?:\/\/\S+$/i.test(url)) linkTimer.current = setTimeout(() => followLink(url, request), 500);
+  };
+
+  // A saved share link without a pin: show where it points as soon as the section opens.
+  useEffect(() => {
+    if (!pinned && link && !isEmbeddable(link)) followLink(link, ++linkRequest.current);
+    return () => clearTimeout(linkTimer.current);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const search = async () => {
     const value = (query || fallbackQuery || '').trim();
     if (!value) return setMessage('Type a place, sector or address to search.');
@@ -118,9 +159,7 @@ export default function MapPicker({ latitude, longitude, address, fallbackQuery,
     setResults([]);
     const coordinates = parseCoordinates(value);
     if (coordinates) return goTo(coordinates.latitude, coordinates.longitude);
-    if (/^https?:\/\//i.test(value)) {
-      return setMessage('That link does not contain a position. In Google Maps, right-click the spot, copy the numbers and paste them here.');
-    }
+    if (/^https?:\/\//i.test(value)) return onLink(value);
     setBusy(true);
     try {
       const found = await geocode(`search?format=jsonv2&limit=6&countrycodes=in&q=${encodeURIComponent(value)}`);
@@ -136,6 +175,10 @@ export default function MapPicker({ latitude, longitude, address, fallbackQuery,
 
   return (
     <div className="space-y-3">
+      <Labeled label="Google Maps link" help="Paste the link from Google Maps (Share). The map shows that location.">
+        <input value={link || ''} onChange={(e) => onLink(e.target.value)} placeholder="https://maps.app.goo.gl/..." className={inputClass} />
+      </Labeled>
+      {linkNote && <p role="status" className="text-[11px] text-slate-600">{linkNote}</p>}
       <span className="block text-xs font-semibold text-slate-700">Map position</span>
       <div className="flex gap-2">
         <input

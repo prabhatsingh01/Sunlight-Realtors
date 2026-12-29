@@ -68,7 +68,7 @@ const SECTIONS = [
   { id: 'contact', label: 'Contact page', key: 'contactPage', fields: [
     text('heroHeading', 'Banner heading'), area('heroDescription', 'Banner text'), text('getInTouchHeading', 'Left card heading'),
     area('getInTouchText', 'Left card text'), text('formHeading', 'Form heading'), text('formSubheading', 'Form subheading'),
-    text('mapEmbedUrl', 'Google Maps embed link'),
+    text('mapEmbedUrl', 'Google Maps link'),
   ] },
   { id: 'enquiry', label: 'Enquiry texts', key: 'enquiryForm', fields: [
     text('modalSubtitle', 'Popup subtitle'), area('successMessage', 'Message after submitting'),

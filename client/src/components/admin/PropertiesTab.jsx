@@ -53,7 +53,6 @@ const DETAIL_GROUPS = [
   ['Project highlights', section('highlights', 'Highlights', [{ key: 'highlights', label: 'Highlights (one per line)', type: 'lines' }])],
   ['Location', [
     { key: 'locationTitle', label: 'Location heading' },
-    { key: 'mapEmbedUrl', label: 'Google Maps embed link (optional)', help: 'Not needed once a pin is placed above. Share links cannot be shown inside a page.' },
     { key: 'locationAdvantages', label: 'Nearby places (one per line)', type: 'lines' },
   ]],
   ['Development details', section('development', 'Development', [{ key: 'developmentDetails', label: 'Details (one per line)', type: 'lines' }])],
@@ -372,6 +371,7 @@ const PropertyForm = ({ initial, editingId, onClose, onSaved }) => {
                         longitude={form.longitude}
                         address={form.mapAddress}
                         fallbackQuery={form.location}
+                        link={form.mapEmbedUrl}
                         onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
                       />
                     </Suspense>

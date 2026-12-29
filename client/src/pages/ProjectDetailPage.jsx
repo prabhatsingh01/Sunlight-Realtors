@@ -29,7 +29,8 @@ import { EmiCalculator } from '../components/property/EmiCalculator';
 import { FaqList } from '../components/Faq';
 import { UnitSelect } from '../components/UnitSelect';
 import { MapEmbed } from '../components/MapEmbed';
-import { mapSources } from '../utils/map';
+import { hasPosition, mapSources } from '../utils/map';
+import { useLinkLocation } from '../utils/useLinkLocation';
 import { isPlot, plotDisplay } from '../utils/units';
 
 export const ProjectDetailPage = () => {
@@ -41,6 +42,7 @@ export const ProjectDetailPage = () => {
   const [error, setError] = useState('');
   const [lightbox, setLightbox] = useState(null);
   const [modal, setModal] = useState(null);
+  const linked = useLinkLocation(property?.mapEmbedUrl, hasPosition(property?.latitude, property?.longitude));
 
   useEffect(() => {
     setModal(null);
@@ -112,6 +114,7 @@ export const ProjectDetailPage = () => {
     longitude: property.longitude,
     embedUrl: property.mapEmbedUrl,
     query: property.location,
+    linked,
   });
   const videos = property.videos?.length
     ? property.videos

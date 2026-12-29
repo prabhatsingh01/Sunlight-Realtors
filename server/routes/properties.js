@@ -6,6 +6,7 @@ const { cleanProperty, checkPlotRange, slugify, badRequest } = require('../utils
 const SiteContent = require('../models/SiteContent');
 const { withDefaults } = require('../config/contentDefaults');
 const { upload } = require('../middleware/upload');
+const { applyMapLink } = require('../utils/mapLink');
 const { readStore, writeStore } = require('../config/localFallback');
 const { isDbReady } = require('../config/db');
 
@@ -204,7 +205,7 @@ router.put('/featured', protectAdmin, async (req, res) => {
 // POST /api/properties (Admin create property)
 router.post('/', protectAdmin, async (req, res) => {
   try {
-    const payload = cleanProperty(req.body);
+    const payload = await applyMapLink(cleanProperty(req.body));
     payload.slug = payload.slug || slugify(payload.title) || 'property';
     if (!payload.publishedDate) {
       payload.publishedDate = new Date().toLocaleDateString('en-US', {
@@ -253,6 +254,7 @@ router.put('/:id', protectAdmin, async (req, res) => {
       const before = await Property.findBySlugOrId(id);
       if (!before) return res.status(404).json({ message: 'Property not found' });
       checkPlotRange(updates, before);
+      await applyMapLink(updates, before);
       if (updates.slug && updates.slug !== before.slug && (await Property.findBySlug(updates.slug))) {
         return res.status(409).json({ message: 'Another property already uses this web address' });
       }
@@ -271,6 +273,7 @@ router.put('/:id', protectAdmin, async (req, res) => {
     }
     const before = store.properties[idx];
     checkPlotRange(updates, before);
+    await applyMapLink(updates, before);
     store.properties[idx] = {
       ...before,
       ...updates,

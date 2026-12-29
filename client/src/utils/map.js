@@ -23,10 +23,12 @@ export const isEmbeddable = (url) => {
 const inRegion = (query) =>
   /haryana|india|delhi|noida|rajasthan|punjab|uttar pradesh|\b\d{6}\b/i.test(query) ? query : `${query}, Haryana, India`;
 
-// The exact pin wins, then a usable embed link, then a search for the location text.
-export const mapSources = ({ latitude, longitude, embedUrl, query }) => {
-  if (hasPosition(latitude, longitude)) {
-    const point = `${Number(latitude)},${Number(longitude)}`;
+// The exact pin wins, then the Google link (embed or share), then a search for the location text.
+// `linked` is what a share link points to (see useLinkLocation); undefined while still looking.
+export const mapSources = ({ latitude, longitude, embedUrl, query, linked }) => {
+  const at = hasPosition(latitude, longitude) ? { latitude, longitude } : linked;
+  if (at && hasPosition(at.latitude, at.longitude)) {
+    const point = `${Number(at.latitude)},${Number(at.longitude)}`;
     return {
       src: embed(point),
       link: `https://www.google.com/maps/search/?api=1&query=${point}`,
@@ -34,10 +36,13 @@ export const mapSources = ({ latitude, longitude, embedUrl, query }) => {
     };
   }
   const usable = Boolean(embedUrl) && isEmbeddable(embedUrl);
+  const place = linked?.query || inRegion(query);
+  let src = usable ? embedUrl : embed(place, linked?.query ? 15 : 13);
+  if (!usable && linked === undefined && embedUrl) src = '';
   return {
-    src: usable ? embedUrl : embed(inRegion(query), 13),
-    link: embedUrl && !usable ? embedUrl : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(inRegion(query))}`,
-    destination: inRegion(query),
+    src,
+    link: embedUrl && !usable ? embedUrl : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`,
+    destination: place,
   };
 };
 

@@ -3,6 +3,7 @@ import { Phone, Mail, MapPin, Facebook, Instagram, Youtube, CheckCircle2, Loader
 import { useSite } from '../context/SiteContext';
 import { MapEmbed } from '../components/MapEmbed';
 import { mapSources } from '../utils/map';
+import { useLinkLocation } from '../utils/useLinkLocation';
 import { SeoHead } from '../components/SeoHead';
 import { api, getMediaUrl, trackEvent } from '../utils/api';
 
@@ -25,6 +26,7 @@ export const ContactPage = () => {
 
   const brand = siteContent?.brand || {};
   const contact = siteContent?.contactPage || {};
+  const linked = useLinkLocation(contact.mapEmbedUrl);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -251,7 +253,7 @@ export const ContactPage = () => {
         <div className="max-w-6xl mx-auto mt-10 bg-white rounded-md shadow-md border border-slate-200 overflow-hidden">
           <MapEmbed
             title="Sunlight Realtors office location"
-            {...mapSources({ embedUrl: contact.mapEmbedUrl, query: contact.address || 'Sector 52 Gurugram' })}
+            {...mapSources({ embedUrl: contact.mapEmbedUrl, query: contact.address || 'Sector 52 Gurugram', linked })}
             className="h-80"
           />
         </div>
