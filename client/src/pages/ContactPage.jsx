@@ -6,6 +6,7 @@ import { mapSources } from '../utils/map';
 import { useLinkLocation } from '../utils/useLinkLocation';
 import { SeoHead } from '../components/SeoHead';
 import { api, getMediaUrl, trackEvent } from '../utils/api';
+import FittedImage from '../components/FittedImage';
 
 export const ContactPage = () => {
   const { siteContent } = useSite();
@@ -66,10 +67,9 @@ export const ContactPage = () => {
 
       {/* Contact Hero matching contact-us-5.pdf */}
       <section className="relative min-h-[340px] flex items-center justify-center text-center text-white overflow-hidden">
-        <img
+        <FittedImage
           src={getMediaUrl(siteContent?.homeHero?.backgroundImage || '/images/hero-home.jpg')}
           alt="Contact Sunlight Realtors"
-          className="absolute inset-0 w-full h-full object-cover"
         />
         <div className="absolute inset-0 bg-[#050D24]/75" />
         <div className="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 pt-8 pb-24">

@@ -49,13 +49,13 @@ export const ProjectsCategoriesPage = () => {
               <Link
                 key={cat.slug}
                 to={`/all-projects?category=${encodeURIComponent(cat.name)}`}
-                className="group relative h-64 sm:h-72 rounded-lg overflow-hidden shadow-md border border-slate-200 block"
+                className="group relative h-64 sm:h-72 rounded-lg overflow-hidden shadow-md border border-slate-200 block bg-[#0B1E4B]"
               >
                 <img
                   src={getMediaUrl(cat.image || '/images/hero-home.jpg')}
                   alt={cat.name}
                   loading="lazy"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  className="w-full h-full object-contain"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#050D24]/85 via-[#050D24]/25 to-transparent" />
                 <div className="absolute top-3 right-3 bg-[#F39C12] text-white text-xs font-semibold px-3 py-1 rounded shadow">

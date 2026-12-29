@@ -16,6 +16,7 @@ import { useSite } from '../context/SiteContext';
 import { SeoHead } from '../components/SeoHead';
 import { PropertyCard } from '../components/PropertyCard';
 import { getMediaUrl, trackEvent } from '../utils/api';
+import FittedImage from '../components/FittedImage';
 import { Modal } from '../components/Modal';
 import { FaqList } from '../components/Faq';
 import { toEmbedUrl } from '../components/property/Videos';
@@ -136,12 +137,10 @@ export const HomePage = ({ isAboutPage = false }) => {
 
       {/* Hero Section */}
       <section className="relative min-h-[520px] sm:min-h-[560px] flex items-center justify-center text-center text-white overflow-hidden">
-        <img
+        <FittedImage
           src={getMediaUrl(hero.backgroundImage || '/images/hero-home.jpg')}
           alt="Sunlight Realtors Luxury Estates"
           fetchPriority="high"
-          decoding="async"
-          className="absolute inset-0 w-full h-full object-cover"
         />
         <div className="absolute inset-0 bg-[#050D24]/70" />
 
@@ -265,7 +264,7 @@ export const HomePage = ({ isAboutPage = false }) => {
                       alt={`Sunlight Realtors Showcase ${idx + 1}`}
                       loading="lazy"
                       decoding="async"
-                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+                      className="w-full h-full object-contain"
                     />
                   </div>
                 ))}
@@ -294,7 +293,7 @@ export const HomePage = ({ isAboutPage = false }) => {
                 alt="Why Choose Us Showcase"
                 loading="lazy"
                 decoding="async"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain bg-slate-100"
               />
               <button
                 type="button"
@@ -377,7 +376,7 @@ export const HomePage = ({ isAboutPage = false }) => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {services.items.map((item, i) => (
                 <div key={`${item.title}-${i}`} className="bg-white rounded-md border border-slate-100 shadow-lg overflow-hidden">
-                  {item.image && <img src={getMediaUrl(item.image)} alt={item.title} loading="lazy" className="w-full h-40 object-cover" />}
+                  {item.image && <img src={getMediaUrl(item.image)} alt={item.title} loading="lazy" className="w-full h-40 object-contain bg-slate-100" />}
                   <div className="p-6">
                     <h3 className="text-lg font-bold text-[#0B1E4B] font-heading">{item.title}</h3>
                     <p className="mt-2 text-sm text-slate-600 leading-relaxed">{item.description}</p>
@@ -459,7 +458,7 @@ export const HomePage = ({ isAboutPage = false }) => {
                 <img
                   src={getMediaUrl(why.showcaseImage || '/images/commercial-hub.jpg')}
                   alt="Sunlight Realtors Showcase"
-                  className="w-full h-64 object-cover rounded"
+                  className="w-full h-64 object-contain bg-slate-100 rounded"
                 />
                 <p className="text-sm text-slate-600">{why.description}</p>
                 <Link

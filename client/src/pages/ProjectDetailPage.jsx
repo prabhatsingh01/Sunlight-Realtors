@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { WhatsAppIcon } from '../components/WhatsAppIcon';
 import { api, getMediaUrl, trackEvent } from '../utils/api';
+import FittedImage from '../components/FittedImage';
 import { useSite } from '../context/SiteContext';
 import { getLogoUrl } from '../utils/brand';
 import { SeoHead } from '../components/SeoHead';
@@ -175,12 +176,10 @@ export const ProjectDetailPage = () => {
 
       {/* Full-Width Hero Architectural Banner */}
       <section className="relative h-64 sm:h-96 lg:h-[440px] w-full overflow-hidden bg-[#050D24]">
-        <img
+        <FittedImage
           src={getMediaUrl(property.heroBannerImage || property.coverImage)}
           alt={property.title}
           fetchPriority="high"
-          decoding="async"
-          className="w-full h-full object-contain"
         />
       </section>
 
@@ -545,7 +544,7 @@ export const ProjectDetailPage = () => {
                 <img
                   src={getMediaUrl(property.heroBannerImage || property.coverImage)}
                   alt="360 Walkthrough Preview"
-                  className="absolute inset-0 w-full h-full object-cover opacity-55"
+                  className="absolute inset-0 w-full h-full object-contain opacity-55"
                 />
                 <button
                   type="button"
