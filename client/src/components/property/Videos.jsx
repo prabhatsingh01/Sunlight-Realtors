@@ -99,7 +99,8 @@ export const VideoGrid = ({ videos, fallbackPoster }) => {
               src={getMediaUrl(video.poster || fallbackPoster)}
               alt=""
               loading="lazy"
-              className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-500"
+              decoding="async"
+              className="absolute inset-0 w-full h-full object-contain opacity-80"
             />
             <span className="absolute inset-0 flex items-center justify-center">
               <PlayCircle className="w-16 h-16 text-white drop-shadow-lg group-hover:text-[#F39C12] transition-colors" />

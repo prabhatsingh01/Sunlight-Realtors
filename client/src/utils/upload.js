@@ -1,6 +1,6 @@
 import { api } from './api';
 
-export const IMAGE_ACCEPT = '.jpg,.jpeg,.png,.webp,.gif,.avif';
+export const IMAGE_ACCEPT = '.jpg,.jpeg,.jfif,.png,.webp,.gif,.avif';
 export const VIDEO_ACCEPT = '.mp4,.webm';
 export const PDF_ACCEPT = '.pdf';
 export const DOCUMENT_ACCEPT = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.jpg,.jpeg,.png,.webp';
@@ -13,6 +13,35 @@ export const checkFile = (file, accept) => {
   if (!accept.split(',').includes(ext)) return `${file.name}: only ${accept.replace(/\./g, '').toUpperCase()} files are allowed`;
   if (!file.size) return `${file.name} is empty`;
   return '';
+};
+
+const MAX_SIDE = 2560;
+
+// Shrinks a photo and converts it to WebP in the browser: the whole picture, same shape, fewer bytes.
+// Falls back to the original file whenever that would not help.
+export const optimizeImage = async (file) => {
+  // .jfif is an ordinary JPEG under another name.
+  const source = /\.jfif$/i.test(file.name)
+    ? new File([file], file.name.replace(/\.jfif$/i, '.jpg'), { type: 'image/jpeg' })
+    : file;
+  if (!/\.(jpe?g|png|webp)$/i.test(source.name) || typeof createImageBitmap !== 'function') return source;
+  try {
+    const bitmap = await createImageBitmap(source, { imageOrientation: 'from-image' });
+    const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+    if (scale === 1 && source.size < 300 * 1024) return source;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const context = canvas.getContext('2d');
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.88));
+    if (!blob || blob.type !== 'image/webp' || blob.size >= source.size) return source;
+    return new File([blob], source.name.replace(/\.[^.]+$/, '.webp'), { type: 'image/webp' });
+  } catch {
+    return source;
+  }
 };
 
 // Sends a file in pieces, so large videos work even where one request is limited to a few MB.

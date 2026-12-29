@@ -7,7 +7,7 @@ const { readStore, writeStore } = require('../config/localFallback');
 const { resolveSmtpSettings } = require('../utils/mailer');
 const { isDbReady } = require('../config/db');
 const storage = require('../utils/storage');
-const { badRequest, isSafeUrl, isEmail } = require('../utils/validate');
+const { badRequest, isSafeUrl, isEmail, embedSrc } = require('../utils/validate');
 
 const router = express.Router();
 const MASK = '••••••••';
@@ -52,6 +52,7 @@ const validateContent = (incoming) => {
       delete incoming[key];
     }
   }
+  if (incoming.contactPage?.mapEmbedUrl) incoming.contactPage.mapEmbedUrl = embedSrc(incoming.contactPage.mapEmbedUrl);
   assertSafeLinks(incoming);
   if (incoming.brand && incoming.brand.topEmail && !isEmail(incoming.brand.topEmail)) {
     throw badRequest('Primary Email is not a valid email address');

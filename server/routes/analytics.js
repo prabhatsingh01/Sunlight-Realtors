@@ -5,13 +5,18 @@ const Enquiry = require('../models/Enquiry');
 const { protectAdmin } = require('../middleware/auth');
 const { readStore, writeStore } = require('../config/localFallback');
 const { getDbStatus, isDbReady } = require('../config/db');
+const { text } = require('../utils/validate');
 
 const router = express.Router();
 
 // POST /api/analytics/track (Public telemetry)
 router.post('/track', async (req, res) => {
   try {
-    const { eventType, path = '/', propertySlug = '', propertyTitle = '' } = req.body;
+    const { eventType } = req.body;
+    // This endpoint is public, so the stored text is length limited.
+    const path = text(req.body.path || '/', 300);
+    const propertySlug = text(req.body.propertySlug, 200);
+    const propertyTitle = text(req.body.propertyTitle, 200);
     const allowed = ['page_view', 'property_view', 'whatsapp_click', 'floorplan_request', 'enquiry_submit'];
     if (!allowed.includes(eventType)) {
       return res.status(400).json({ message: 'Invalid eventType' });
@@ -23,7 +28,7 @@ router.post('/track', async (req, res) => {
         path,
         propertySlug,
         propertyTitle,
-        userAgent: req.headers['user-agent'] || '',
+        userAgent: text(req.headers['user-agent'], 300),
       });
       if (eventType === 'property_view' && propertySlug) {
         await Property.incrementViewsBySlug(propertySlug);
@@ -63,10 +68,7 @@ router.get('/dashboard', protectAdmin, async (req, res) => {
         totalEnquiries,
         newEnquiries,
         repliedEnquiries,
-        totalPageViews,
-        totalPropertyViews,
-        totalWhatsappClicks,
-        totalFloorplanRequests,
+        eventCounts,
         topProperties,
         recentEvents,
         categoryBreakdown,
@@ -75,10 +77,7 @@ router.get('/dashboard', protectAdmin, async (req, res) => {
         Enquiry.count(),
         Enquiry.count('new'),
         Enquiry.count('replied'),
-        AnalyticsEvent.countByType('page_view'),
-        AnalyticsEvent.countByType('property_view'),
-        AnalyticsEvent.countByType('whatsapp_click'),
-        AnalyticsEvent.countByType('floorplan_request'),
+        AnalyticsEvent.countsByType(),
         Property.findTop(5),
         AnalyticsEvent.findRecent(15),
         Property.getCategoryBreakdown(),
@@ -90,10 +89,10 @@ router.get('/dashboard', protectAdmin, async (req, res) => {
           totalEnquiries,
           newEnquiries,
           repliedEnquiries,
-          totalPageViews,
-          totalPropertyViews,
-          totalWhatsappClicks,
-          totalFloorplanRequests,
+          totalPageViews: eventCounts.page_view || 0,
+          totalPropertyViews: eventCounts.property_view || 0,
+          totalWhatsappClicks: eventCounts.whatsapp_click || 0,
+          totalFloorplanRequests: eventCounts.floorplan_request || 0,
         },
         topProperties,
         recentEvents,

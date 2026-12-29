@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Phone, Mail, MapPin, Facebook, Instagram, Youtube, CheckCircle2, Loader2 } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
+import { MapEmbed } from '../components/MapEmbed';
+import { mapSources } from '../utils/map';
 import { SeoHead } from '../components/SeoHead';
 import { api, getMediaUrl, trackEvent } from '../utils/api';
 
@@ -247,15 +249,10 @@ export const ContactPage = () => {
 
         {/* Full-Width Sector 52 Gurugram Map */}
         <div className="max-w-6xl mx-auto mt-10 bg-white rounded-md shadow-md border border-slate-200 overflow-hidden">
-          <iframe
-            title="Sunlight Realtors — Sector 52 Gurugram Location"
-            src={
-              contact.mapEmbedUrl ||
-              'https://maps.google.com/maps?q=Sector+52+Gurugram&t=&z=13&ie=UTF8&iwloc=&output=embed'
-            }
-            className="w-full h-80 border-0"
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
+          <MapEmbed
+            title="Sunlight Realtors office location"
+            {...mapSources({ embedUrl: contact.mapEmbedUrl, query: contact.address || 'Sector 52 Gurugram' })}
+            className="h-80"
           />
         </div>
       </section>

@@ -31,7 +31,14 @@ api.interceptors.request.use((config) => {
 
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
+    // The server answers 503 while its database wakes up; reading again is safe.
+    const config = error.config;
+    if (error.response?.status === 503 && config?.method === 'get' && !config.retried) {
+      config.retried = true;
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      return api(config);
+    }
     const reqUrl = error.config?.url || '';
     // Only a rejected token ends the session. Network or server trouble never signs anyone out.
     if (error.response?.status === 401 && !reqUrl.includes('/auth/login') && !reqUrl.includes('/auth/verify-otp')) {

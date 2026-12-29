@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useCallback } from 'react';
+import React, { Suspense, lazy, useMemo, useState, useCallback } from 'react';
 import { Plus, Pencil, Trash2, X, Loader2, ExternalLink, Eye, EyeOff, Star, ArrowUp, ArrowDown } from 'lucide-react';
 import { api, getMediaUrl, errorMessage } from '../../utils/api';
 import { useSite } from '../../context/SiteContext';
@@ -6,16 +6,33 @@ import { captureVideoPoster, uploadFile, IMAGE_ACCEPT, VIDEO_ACCEPT } from '../.
 import { isPlot, plotDisplay, availableUnits, UNIT_LABELS } from '../../utils/units';
 import { Fields, ListEditor, MediaField, UploadButton, UploadContext, Labeled, inputClass, move } from './fields';
 
+// The map library is only downloaded when an admin opens the Location section.
+const MapPicker = lazy(() => import('./MapPicker'));
+
+class MapBoundary extends React.Component {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? (
+      <p role="alert" className="text-xs text-red-600">The map picker could not load. Reload the page to try again; the rest of the form still saves.</p>
+    ) : (
+      this.props.children
+    );
+  }
+}
+
 const EMPTY_FORM = {
   title: '', slug: '', category: 'Residential Floors', builder: '', priceDisplay: '', priceNumericLakhs: '', location: '',
   bedrooms: '3', bathrooms: '3', parking: 'Yes', configuration: '', status: 'NEW LAUNCH', unitDetails: 'NA',
-  publishedDate: '', published: true, reraNumber: '', plotSize: '', plotUnit: 'sqyd',
+  publishedDate: '', published: true, reraNumber: '', plotSize: '', plotSizeMax: '', plotUnit: 'sqyd',
   coverImage: '', heroBannerImage: '', galleryImages: [], videos: [], videoWalkthroughUrl: '',
   floorPlans: [], floorPlanPreviewImage: '', floorPlanBrochureUrl: '', priceList: [], faqs: [],
   overviewTitle: 'Project Overview', overviewImage: '', overviewPoints: [],
   conceptTagline: '', conceptTitle: 'Project Concept', conceptDescription: '', conceptImage: '',
   highlightsTitle: 'HIGHLIGHTS', highlightsImage: '', highlights: [],
-  locationTitle: 'Location', mapEmbedUrl: '', locationAdvantages: [],
+  locationTitle: 'Location', mapEmbedUrl: '', latitude: '', longitude: '', mapAddress: '', locationAdvantages: [],
   developmentTitle: 'Development Details', developmentImage: '', developmentDetails: [],
   amenitiesTitle: 'Sports & Outdoor Amenities', amenitiesImage: '', amenities: [],
   seoTitle: '', seoDescription: '',
@@ -36,7 +53,7 @@ const DETAIL_GROUPS = [
   ['Project highlights', section('highlights', 'Highlights', [{ key: 'highlights', label: 'Highlights (one per line)', type: 'lines' }])],
   ['Location', [
     { key: 'locationTitle', label: 'Location heading' },
-    { key: 'mapEmbedUrl', label: 'Google Maps embed link', help: 'Leave empty to map the Location text.' },
+    { key: 'mapEmbedUrl', label: 'Google Maps embed link (optional)', help: 'Not needed once a pin is placed above. Share links cannot be shown inside a page.' },
     { key: 'locationAdvantages', label: 'Nearby places (one per line)', type: 'lines' },
   ]],
   ['Development details', section('development', 'Development', [{ key: 'developmentDetails', label: 'Details (one per line)', type: 'lines' }])],
@@ -49,14 +66,16 @@ const DETAIL_GROUPS = [
 
 const Group = ({ title, children, open = false }) => {
   const [expanded, setExpanded] = useState(open);
+  // Contents are built the first time the section opens, which keeps the long form quick.
+  const [seen, setSeen] = useState(open);
   return (
     <section className="border border-slate-200 rounded-lg">
-      <button type="button" onClick={() => setExpanded(!expanded)} aria-expanded={expanded} className="w-full flex justify-between items-center px-4 py-3 text-xs font-bold uppercase tracking-wider text-[#0B1E4B] bg-slate-50 rounded-lg">
+      <button type="button" onClick={() => { setExpanded(!expanded); setSeen(true); }} aria-expanded={expanded} className="w-full flex justify-between items-center px-4 py-3 text-xs font-bold uppercase tracking-wider text-[#0B1E4B] bg-slate-50 rounded-lg">
         <span>{title}</span>
         <span>{expanded ? '−' : '+'}</span>
       </button>
       {/* Hidden rather than removed, so an upload keeps running when the group is collapsed. */}
-      <div hidden={!expanded} className="p-4 space-y-4">{children}</div>
+      {seen && <div hidden={!expanded} className="p-4 space-y-4">{children}</div>}
     </section>
   );
 };
@@ -88,7 +107,7 @@ const Gallery = ({ form, setForm }) => {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {images.map((img, i) => (
           <div key={`${img}-${i}`} className={`rounded border p-1.5 space-y-1.5 ${form.coverImage === img ? 'border-[#F39C12] bg-[#FDF6EB]' : 'border-slate-200'}`}>
-            <img src={getMediaUrl(img)} alt={`Gallery ${i + 1}`} className="w-full h-20 object-cover rounded" />
+            <img src={getMediaUrl(img)} alt={`Gallery ${i + 1}`} loading="lazy" decoding="async" className="w-full h-20 object-contain bg-slate-100 rounded" />
             <div className="flex items-center justify-between">
               <button type="button" className={tiny} aria-label="Set as primary image" title="Set as primary image" onClick={() => setForm((p) => ({ ...p, coverImage: img }))}>
                 <Star className={`w-3 h-3 ${form.coverImage === img ? 'fill-[#F39C12] text-[#F39C12]' : ''}`} />
@@ -166,8 +185,12 @@ const PropertyForm = ({ initial, editingId, onClose, onSaved }) => {
 
   const save = async (e) => {
     e.preventDefault();
-    setSaving(true);
     setError('');
+    if (plot && form.plotSizeMax) {
+      if (!form.plotSize) return setError('Enter the minimum plot size as well as the maximum');
+      if (Number(form.plotSizeMax) < Number(form.plotSize)) return setError('Maximum plot size cannot be smaller than the minimum');
+    }
+    setSaving(true);
     try {
       const payload = {
         ...form,
@@ -215,7 +238,8 @@ const PropertyForm = ({ initial, editingId, onClose, onSaved }) => {
               <Labeled label="Web address" help="Leave empty to make one from the title."><input {...input('slug')} /></Labeled>
               {plot ? (
                 <>
-                  <Labeled label="Plot Size"><input type="number" min="0" step="any" {...input('plotSize')} /></Labeled>
+                  <Labeled label="Minimum Plot Size"><input type="number" min="0" step="any" placeholder="1000" {...input('plotSize')} /></Labeled>
+                  <Labeled label="Maximum Plot Size" help="Leave empty if there is only one size."><input type="number" min={form.plotSize || 0} step="any" placeholder="2500" {...input('plotSizeMax')} /></Labeled>
                   <Labeled label="Plot Measurement Unit" help={availableUnits(siteContent?.measurement).includes('bigha') ? '' : 'Bigha appears after you set its value under Website Content > Plot units.'}>
                     <select {...input('plotUnit')}>
                       {[...new Set([...availableUnits(siteContent?.measurement), form.plotUnit])].map((u) => <option key={u} value={u}>{UNIT_LABELS[u]}</option>)}
@@ -340,11 +364,24 @@ const PropertyForm = ({ initial, editingId, onClose, onSaved }) => {
 
             {DETAIL_GROUPS.map(([title, fields]) => (
               <Group key={title} title={title}>
+                {title === 'Location' && (
+                  <MapBoundary>
+                    <Suspense fallback={<p className="text-xs text-slate-500">Loading map...</p>}>
+                      <MapPicker
+                        latitude={form.latitude}
+                        longitude={form.longitude}
+                        address={form.mapAddress}
+                        fallbackQuery={form.location}
+                        onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
+                      />
+                    </Suspense>
+                  </MapBoundary>
+                )}
                 <Fields fields={fields} value={form} onChange={setForm} />
               </Group>
             ))}
 
-            <div className="sticky -bottom-4 sm:-bottom-6 bg-white flex flex-wrap items-center justify-end gap-3 py-3 border-t border-slate-200">
+            <div className="sticky z-10 -bottom-4 sm:-bottom-6 bg-white flex flex-wrap items-center justify-end gap-3 py-3 border-t border-slate-200">
               {error && <span role="alert" className="mr-auto text-xs text-red-600">{error}</span>}
               <button type="button" onClick={close} className="px-4 py-2 border border-slate-300 rounded text-xs font-semibold">Cancel</button>
               <button type="submit" disabled={saving || uploads > 0} className="inline-flex items-center gap-2 bg-[#F39C12] hover:bg-[#D9820B] disabled:opacity-60 text-white px-6 py-2 rounded text-xs font-bold">
@@ -450,7 +487,7 @@ export const PropertiesTab = ({ properties, onRefresh }) => {
               <tr key={p._id} className="hover:bg-slate-50/70">
                 <td className="py-3 px-4">
                   <div className="flex items-center gap-3 min-w-[220px]">
-                    <img src={getMediaUrl(p.coverImage)} alt={p.title} className="w-12 h-10 object-cover rounded border border-slate-200 shrink-0" />
+                    <img src={getMediaUrl(p.coverImage)} alt={p.title} loading="lazy" decoding="async" className="w-12 h-10 object-contain bg-slate-100 rounded border border-slate-200 shrink-0" />
                     <div>
                       <p className="font-bold text-[#0B1E4B] text-xs sm:text-sm">{p.title}</p>
                       <p className="text-[11px] text-slate-500">

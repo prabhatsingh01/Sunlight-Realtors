@@ -53,6 +53,43 @@ const URL_FIELDS = [
   'coverImage', 'heroBannerImage', 'videoWalkthroughUrl', 'floorPlanPreviewImage', 'floorPlanBrochureUrl',
   'overviewImage', 'conceptImage', 'highlightsImage', 'mapEmbedUrl', 'developmentImage', 'amenitiesImage',
 ];
+const PLOT_FIELDS = { plotSize: 'Minimum plot size', plotSizeMax: 'Maximum plot size' };
+
+// Admins often paste Google's whole <iframe ...> snippet; only its address is wanted.
+const embedSrc = (value) => {
+  const src = /<iframe[^>]*\ssrc=["']([^"']+)["']/i.exec(String(value || ''));
+  return src ? src[1].replace(/&amp;/g, '&') : value;
+};
+
+// A plot range needs a minimum, and the maximum may not be below it.
+const checkPlotRange = (data, before = {}) => {
+  if (data.plotSize === undefined && data.plotSizeMax === undefined) return data;
+  const min = data.plotSize === undefined ? before.plotSize : data.plotSize;
+  const max = data.plotSizeMax === undefined ? before.plotSizeMax : data.plotSizeMax;
+  if (max === null || max === undefined) return data;
+  if (min === null || min === undefined) throw badRequest('Enter the minimum plot size as well as the maximum');
+  if (max < min) throw badRequest('Maximum plot size cannot be smaller than the minimum');
+  if (max === min) data.plotSizeMax = null;
+  return data;
+};
+
+// Both coordinates, or neither.
+const cleanPosition = (data) => {
+  if (data.latitude === undefined && data.longitude === undefined) return;
+  const blank = (v) => v === '' || v === null || v === undefined;
+  if (blank(data.latitude) && blank(data.longitude)) {
+    data.latitude = null;
+    data.longitude = null;
+    return;
+  }
+  const latitude = Number(data.latitude);
+  const longitude = Number(data.longitude);
+  if (blank(data.latitude) || blank(data.longitude) || !(Math.abs(latitude) <= 90) || !(Math.abs(longitude) <= 180)) {
+    throw badRequest('Choose a valid map position (latitude -90 to 90, longitude -180 to 180)');
+  }
+  data.latitude = latitude;
+  data.longitude = longitude;
+};
 const LINE_FIELDS = ['overviewPoints', 'highlights', 'locationAdvantages', 'developmentDetails', 'amenities'];
 const SERVER_FIELDS = ['_id', 'id', 'viewsCount', 'enquiriesCount', 'featured', 'featuredOrder', 'featuredVisible', 'createdAt', 'updatedAt'];
 const REQUIRED = { title: 'Title', category: 'Category', priceDisplay: 'Price', location: 'Location' };
@@ -78,6 +115,10 @@ const cleanProperty = (body, { partial = false } = {}) => {
     if (!Number.isFinite(price) || price < 0) throw badRequest('Base price must be zero or more');
     data.priceNumericLakhs = price;
   }
+
+  if (data.mapEmbedUrl !== undefined) data.mapEmbedUrl = embedSrc(data.mapEmbedUrl);
+  if (data.mapAddress !== undefined) data.mapAddress = text(data.mapAddress, 500);
+  cleanPosition(data);
 
   URL_FIELDS.forEach((key) => {
     if (data[key] !== undefined) data[key] = url(data[key], key);
@@ -120,14 +161,16 @@ const cleanProperty = (body, { partial = false } = {}) => {
       .filter((f) => f.question && f.answer);
   }
 
-  if (data.plotSize !== undefined) {
-    if (data.plotSize === '' || data.plotSize === null) data.plotSize = null;
+  for (const [key, label] of Object.entries(PLOT_FIELDS)) {
+    if (data[key] === undefined) continue;
+    if (data[key] === '' || data[key] === null) data[key] = null;
     else {
-      const size = Number(data.plotSize);
-      if (!Number.isFinite(size) || size <= 0) throw badRequest('Plot size must be a positive number');
-      data.plotSize = size;
+      const size = Number(data[key]);
+      if (!Number.isFinite(size) || size <= 0) throw badRequest(`${label} must be a positive number`);
+      data[key] = size;
     }
   }
+  if (!partial) checkPlotRange(data);
   if (data.plotUnit !== undefined && !PLOT_UNITS.includes(data.plotUnit)) {
     throw badRequest('Choose a valid plot measurement unit');
   }
@@ -136,4 +179,4 @@ const cleanProperty = (body, { partial = false } = {}) => {
   return data;
 };
 
-module.exports = { PLOT_UNITS, badRequest, slugify, isSafeUrl, isEmail, normalizePhone, text, cleanProperty };
+module.exports = { PLOT_UNITS, badRequest, slugify, isSafeUrl, isEmail, normalizePhone, text, cleanProperty, checkPlotRange, embedSrc };

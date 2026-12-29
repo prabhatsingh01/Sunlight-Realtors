@@ -26,6 +26,8 @@ app.use(
   helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
     contentSecurityPolicy: false,
+    // Map tiles and video players refuse requests that do not say which site is asking.
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   })
 );
 app.use(compression());
@@ -79,7 +81,14 @@ app.use('/api', async (req, res, next) => {
   } catch (err) {
     console.error('[Init Error]', err.message);
   }
-  next();
+  // With a database configured, never answer from the temporary demo store: it would show
+  // sample listings, "lose" uploaded pictures and silently drop anything saved.
+  const db = getDbStatus();
+  if (db.configured && !isDbReady() && req.path !== '/health') {
+    res.set({ 'Cache-Control': 'no-store', 'Retry-After': '3' });
+    return res.status(503).json({ message: 'The service is starting up. Please try again in a moment.' });
+  }
+  return next();
 });
 
 // API routes
@@ -103,7 +112,14 @@ app.use('/', seoRoutes);
 // Serve built React frontend in local/VM production (Vercel serves static assets directly)
 const clientDist = path.join(__dirname, '..', 'client', 'dist');
 if (!process.env.VERCEL && fs.existsSync(clientDist)) {
-  app.use(express.static(clientDist));
+  app.use(
+    express.static(clientDist, {
+      // Built files carry a content hash in their name, so they never change.
+      setHeaders: (res, file) => {
+        if (file.includes(`${path.sep}assets${path.sep}`)) res.set('Cache-Control', 'public, max-age=31536000, immutable');
+      },
+    })
+  );
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) {
       return next();

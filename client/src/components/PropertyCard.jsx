@@ -15,14 +15,14 @@ export const PropertyCard = ({ property, showStatusBadge = false }) => {
   return (
     <article className="bg-white rounded-md border border-[#E5E7EB] shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col group">
       {/* Image Header */}
-      <div className="relative h-56 overflow-hidden bg-slate-200">
+      <div className="relative h-56 overflow-hidden bg-slate-100">
         <Link to={`/property/${property.slug}`} className="block w-full h-full">
           <img
             src={getMediaUrl(property.coverImage || property.galleryImages?.[0])}
             alt={`${property.title} — ${property.location}`}
             loading="lazy"
             decoding="async"
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            className="w-full h-full object-contain"
           />
         </Link>
 

@@ -28,6 +28,8 @@ import { FloorPlans } from '../components/property/FloorPlans';
 import { EmiCalculator } from '../components/property/EmiCalculator';
 import { FaqList } from '../components/Faq';
 import { UnitSelect } from '../components/UnitSelect';
+import { MapEmbed } from '../components/MapEmbed';
+import { mapSources } from '../utils/map';
 import { isPlot, plotDisplay } from '../utils/units';
 
 export const ProjectDetailPage = () => {
@@ -105,6 +107,12 @@ export const ProjectDetailPage = () => {
   // The cover (primary) image leads the gallery.
   const gallery = [...new Set([property.coverImage, ...(property.galleryImages || [])].filter(Boolean))];
   const plot = isPlot(property.category) ? plotDisplay(property, areaUnit, siteContent?.measurement) : null;
+  const map = mapSources({
+    latitude: property.latitude,
+    longitude: property.longitude,
+    embedUrl: property.mapEmbedUrl,
+    query: property.location,
+  });
   const videos = property.videos?.length
     ? property.videos
     : property.videoWalkthroughUrl
@@ -135,7 +143,7 @@ export const ProjectDetailPage = () => {
         title={property.seoTitle || `${property.title} | Sunlight Realtors`}
         description={
           property.seoDescription ||
-          `${property.title} in ${property.location} — ${property.configuration || property.category} starting ${property.priceDisplay}.`
+          `${property.title} in ${property.location} — ${plot?.size ? `${property.category}, ${plot.text},` : property.configuration || property.category} starting ${property.priceDisplay}.`
         }
         path={`/property/${property.slug}`}
         image={property.heroBannerImage || property.coverImage}
@@ -167,9 +175,10 @@ export const ProjectDetailPage = () => {
         <img
           src={getMediaUrl(property.heroBannerImage || property.coverImage)}
           alt={property.title}
-          className="w-full h-full object-cover"
+          fetchPriority="high"
+          decoding="async"
+          className="w-full h-full object-contain"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#050D24]/70 via-transparent to-black/20" />
       </section>
 
       {/* Header Strip matching gic-smart-world-Details_page_6 */}
@@ -279,7 +288,8 @@ export const ProjectDetailPage = () => {
                 src={getMediaUrl(property.overviewImage || property.coverImage)}
                 alt={`${property.title} Overview`}
                 loading="lazy"
-                className="w-full h-72 sm:h-80 object-cover rounded-lg shadow-md"
+                decoding="async"
+                className="w-full h-72 sm:h-80 object-contain bg-slate-100 rounded-lg shadow-md"
               />
             </div>
             <div className="lg:col-span-6 space-y-4">
@@ -323,7 +333,8 @@ export const ProjectDetailPage = () => {
                 src={getMediaUrl(property.conceptImage || property.coverImage)}
                 alt={`${property.title} Concept`}
                 loading="lazy"
-                className="w-full h-72 sm:h-80 object-cover rounded-lg shadow-md"
+                decoding="async"
+                className="w-full h-72 sm:h-80 object-contain bg-slate-100 rounded-lg shadow-md"
               />
             </div>
           </div>
@@ -339,7 +350,8 @@ export const ProjectDetailPage = () => {
                 src={getMediaUrl(property.highlightsImage || property.heroBannerImage)}
                 alt={`${property.title} Highlights`}
                 loading="lazy"
-                className="w-full h-72 sm:h-80 object-cover rounded-lg shadow-md"
+                decoding="async"
+                className="w-full h-72 sm:h-80 object-contain bg-slate-100 rounded-lg shadow-md"
               />
             </div>
             <div className="lg:col-span-6 space-y-4">
@@ -396,15 +408,7 @@ export const ProjectDetailPage = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6">
             <div className="bg-white p-2 rounded-lg shadow-md border border-slate-200">
-              <iframe
-                title={`${property.title} Location Map`}
-                src={
-                  property.mapEmbedUrl ||
-                  `https://maps.google.com/maps?q=${encodeURIComponent(property.location)}&t=&z=13&ie=UTF8&iwloc=&output=embed`
-                }
-                className="w-full h-72 sm:h-80 rounded border-0"
-                loading="lazy"
-              />
+              <MapEmbed title={`${property.title} Location Map`} src={map.src} link={map.link} />
             </div>
           </div>
           <div className="lg:col-span-6 space-y-4">
@@ -412,8 +416,9 @@ export const ProjectDetailPage = () => {
               {property.locationTitle || 'Location'}
             </h2>
             <p className="text-sm text-slate-600 font-medium">{property.location}</p>
+            {property.mapAddress && <p className="text-xs text-slate-500">{property.mapAddress}</p>}
             <a
-              href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${property.title}, ${property.location}`)}`}
+              href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(map.destination)}`}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#F39C12] hover:text-[#0B1E4B]"
@@ -458,7 +463,8 @@ export const ProjectDetailPage = () => {
                 src={getMediaUrl(property.developmentImage || property.coverImage)}
                 alt={`${property.title} Development Details`}
                 loading="lazy"
-                className="w-full h-72 sm:h-80 object-cover rounded-lg shadow-md"
+                decoding="async"
+                className="w-full h-72 sm:h-80 object-contain bg-slate-100 rounded-lg shadow-md"
               />
             </div>
           </div>
@@ -474,7 +480,8 @@ export const ProjectDetailPage = () => {
                 src={getMediaUrl(property.amenitiesImage || property.heroBannerImage)}
                 alt={`${property.title} Amenities`}
                 loading="lazy"
-                className="w-full h-72 sm:h-80 object-cover rounded-lg shadow-md"
+                decoding="async"
+                className="w-full h-72 sm:h-80 object-contain bg-slate-100 rounded-lg shadow-md"
               />
             </div>
             <div className="lg:col-span-6 space-y-4">
@@ -503,19 +510,21 @@ export const ProjectDetailPage = () => {
             <h2 className="text-2xl sm:text-3xl font-bold text-center text-[#0B1E4B] font-heading mb-8">
               {text.galleryHeading || 'GALLERY'}
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
               {gallery.map((imgUrl, idx) => (
                 <button
                   type="button"
                   key={`${imgUrl}-${idx}`}
                   onClick={() => setLightbox(idx)}
-                  className="h-52 rounded-lg overflow-hidden shadow border border-slate-200 group"
+                  aria-label={`View picture ${idx + 1} of ${gallery.length} full screen`}
+                  className="aspect-[4/3] rounded-lg overflow-hidden shadow border border-slate-200 bg-slate-100 group hover:border-[#F39C12]"
                 >
                   <img
                     src={getMediaUrl(imgUrl)}
                     alt={`${property.title} Gallery ${idx + 1}`}
                     loading="lazy"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    decoding="async"
+                    className="w-full h-full object-contain"
                   />
                 </button>
               ))}

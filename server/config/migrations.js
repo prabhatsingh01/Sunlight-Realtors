@@ -47,9 +47,31 @@ const MIGRATIONS = [
         ADD COLUMN IF NOT EXISTS visit_mode TEXT NOT NULL DEFAULT '';
     `,
   },
+  {
+    // Plot size becomes a range (plot_size stays as the minimum, so old listings are unchanged)
+    // and listings gain an exact map position chosen by the admin.
+    id: '002_plot_range_map_position',
+    sql: `
+      ALTER TABLE properties
+        ADD COLUMN IF NOT EXISTS plot_size_max DOUBLE PRECISION,
+        ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION,
+        ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION,
+        ADD COLUMN IF NOT EXISTS map_address TEXT NOT NULL DEFAULT '';
+      CREATE INDEX IF NOT EXISTS idx_properties_published_created ON properties (published, created_at DESC);
+    `,
+  },
 ];
 
 const runMigrations = async (pool) => {
+  // Most starts have nothing to apply: one query instead of a locked transaction.
+  try {
+    const done = await pool.query('SELECT id FROM schema_migrations');
+    const ids = new Set(done.rows.map((r) => r.id));
+    if (MIGRATIONS.every((m) => ids.has(m.id))) return;
+  } catch (error) {
+    if (error.code !== '42P01') throw error; // 42P01: the table does not exist yet
+  }
+
   const client = await pool.connect();
   try {
     await client.query('BEGIN');

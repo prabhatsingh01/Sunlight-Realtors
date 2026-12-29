@@ -57,7 +57,11 @@ const mapPropertyRow = (row) => {
     priceList: Array.isArray(row.price_list) ? row.price_list : [],
     faqs: Array.isArray(row.faqs) ? row.faqs : [],
     plotSize: row.plot_size === null || row.plot_size === undefined ? null : Number(row.plot_size),
+    plotSizeMax: row.plot_size_max === null || row.plot_size_max === undefined ? null : Number(row.plot_size_max),
     plotUnit: row.plot_unit,
+    latitude: row.latitude === null || row.latitude === undefined ? null : Number(row.latitude),
+    longitude: row.longitude === null || row.longitude === undefined ? null : Number(row.longitude),
+    mapAddress: row.map_address || '',
     reraNumber: row.rera_number,
     published: row.published !== false,
     featuredOrder: Number(row.featured_order || 0),
@@ -66,6 +70,21 @@ const mapPropertyRow = (row) => {
     updatedAt: row.updated_at,
   };
 };
+
+// What listing cards and filters need. Full records are far larger and only one page wants them.
+const CARD_FIELDS = [
+  '_id', 'id', 'title', 'slug', 'category', 'builder', 'priceDisplay', 'priceNumericLakhs', 'location',
+  'bedrooms', 'bathrooms', 'parking', 'configuration', 'status', 'publishedDate', 'agentEmail', 'featured',
+  'featuredOrder', 'featuredVisible', 'coverImage', 'galleryImages', 'plotSize', 'plotSizeMax', 'plotUnit',
+  'published', 'createdAt',
+];
+const CARD_COLUMNS = `id, title, slug, category, builder, price_display, price_numeric_lakhs, location,
+  bedrooms, bathrooms, parking, configuration, status, published_date, agent_email, featured, featured_order,
+  featured_visible, cover_image, plot_size, plot_size_max, plot_unit, published, created_at,
+  CASE WHEN jsonb_array_length(gallery_images) > 0 THEN jsonb_build_array(gallery_images->0)
+       ELSE '[]'::jsonb END AS gallery_images`;
+const toCard = (property) =>
+  Object.fromEntries(CARD_FIELDS.map((key) => [key, key === 'galleryImages' ? (property[key] || []).slice(0, 1) : property[key]]));
 
 // Maps camelCase request fields to snake_case DB columns and JSONB flags
 const FIELD_COLUMNS = {
@@ -120,7 +139,11 @@ const FIELD_COLUMNS = {
   priceList: { col: 'price_list', json: true },
   faqs: { col: 'faqs', json: true },
   plotSize: { col: 'plot_size' },
+  plotSizeMax: { col: 'plot_size_max' },
   plotUnit: { col: 'plot_unit' },
+  latitude: { col: 'latitude' },
+  longitude: { col: 'longitude' },
+  mapAddress: { col: 'map_address' },
   reraNumber: { col: 'rera_number' },
   published: { col: 'published' },
   featuredOrder: { col: 'featured_order' },
@@ -134,7 +157,9 @@ const normalizeValue = (key, value, isJson) => {
   if (key === 'slug') return String(value || '').toLowerCase().trim();
   if (key === 'priceNumericLakhs') return Number(value || 0);
   if (key === 'featured' || key === 'published' || key === 'featuredVisible') return Boolean(value);
-  if (key === 'plotSize') return value === null || value === '' ? null : Number(value);
+  if (['plotSize', 'plotSizeMax', 'latitude', 'longitude'].includes(key)) {
+    return value === null || value === '' ? null : Number(value);
+  }
   if (key === 'featuredOrder') return Number(value || 0);
   if (key === 'viewsCount' || key === 'enquiriesCount') return Number(value || 0);
   return value === undefined || value === null ? '' : String(value).trim();
@@ -225,20 +250,23 @@ const findPaginated = async (query = {}) => {
   const limitNum = Math.min(100, Math.max(1, Number(limit)));
   const offset = (pageNum - 1) * limitNum;
 
-  const countRes = await pool.query(`SELECT COUNT(*)::int AS total FROM properties ${whereSql}`, params);
-  const total = countRes.rows[0]?.total || 0;
-
+  const card = query.view === 'card';
   const dataParams = [...params, limitNum, offset];
   const limitIdx = params.length + 1;
   const offsetIdx = params.length + 2;
 
-  const rowsRes = await pool.query(
-    `SELECT * FROM properties ${whereSql} ${orderBy} LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
-    dataParams
-  );
+  const [countRes, rowsRes] = await Promise.all([
+    pool.query(`SELECT COUNT(*)::int AS total FROM properties ${whereSql}`, params),
+    pool.query(
+      `SELECT ${card ? CARD_COLUMNS : '*'} FROM properties ${whereSql} ${orderBy} LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
+      dataParams
+    ),
+  ]);
+  const total = countRes.rows[0]?.total || 0;
+  const rows = rowsRes.rows.map(mapPropertyRow);
 
   return {
-    properties: rowsRes.rows.map(mapPropertyRow),
+    properties: card ? rows.map(toCard) : rows,
     total,
     page: pageNum,
     totalPages: Math.ceil(total / limitNum),
@@ -265,13 +293,13 @@ const findBySlug = async (slug) => {
 const findRelated = async (excludeId, limit = 3) => {
   const pool = getPool();
   const res = await pool.query(
-    `SELECT * FROM properties
+    `SELECT ${CARD_COLUMNS} FROM properties
      WHERE id <> $1 AND published = TRUE
      ORDER BY featured DESC, featured_order ASC, created_at DESC
      LIMIT $2`,
     [excludeId, limit]
   );
-  return res.rows.map(mapPropertyRow);
+  return res.rows.map((row) => toCard(mapPropertyRow(row)));
 };
 
 const create = async (payload) => {
@@ -376,7 +404,8 @@ const count = async () => {
 const incrementViewsBySlug = async (slug) => {
   const pool = getPool();
   await pool.query(
-    'UPDATE properties SET views_count = views_count + 1, updated_at = NOW() WHERE slug = $1',
+    // updated_at is left alone: a visit is not an edit (the sitemap reports it as one).
+    'UPDATE properties SET views_count = views_count + 1 WHERE slug = $1',
     [slug]
   );
 };
@@ -430,6 +459,7 @@ const findAllForSitemap = async () => {
 };
 
 module.exports = {
+  toCard,
   findPaginated,
   findBySlugOrId,
   findBySlug,

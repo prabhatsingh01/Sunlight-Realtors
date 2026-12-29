@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Upload, Trash2, ArrowUp, ArrowDown, Plus, FileText, Loader2, Eye, EyeOff } from 'lucide-react';
 import { api, getMediaUrl, errorMessage } from '../../utils/api';
-import { uploadFile, checkFile, IMAGE_ACCEPT, VIDEO_ACCEPT, PDF_ACCEPT } from '../../utils/upload';
+import { uploadFile, optimizeImage, checkFile, IMAGE_ACCEPT, VIDEO_ACCEPT, PDF_ACCEPT } from '../../utils/upload';
 
 // Lets a form disable Save while any of its files are still uploading.
 export const UploadContext = createContext(() => {});
@@ -39,21 +39,34 @@ export const UploadButton = ({ accept, multiple, onUploaded, children = 'Upload'
     if (!files.length) return;
     setError('');
     setDone('');
-    const problem = files.map((f) => checkFile(f, accept)).find(Boolean);
-    if (problem) return setError(problem);
+    // Pictures for the website are resized first; documents are sent exactly as chosen.
+    const pictures = accept.startsWith(IMAGE_ACCEPT);
+    const problems = [];
+    let uploaded = 0;
     setBusy(1);
     try {
+      // One bad file must not stop the others.
       for (const [i, file] of files.entries()) {
+        const problem = checkFile(file, accept);
+        if (problem) {
+          problems.push(problem);
+          continue;
+        }
         setProgress({ pct: 0, label: files.length > 1 ? `${i + 1}/${files.length}` : '' });
-        const saved = await uploadFile(file, {
-          visibility,
-          onProgress: (pct) => mounted.current && setProgress((p) => p && { ...p, pct }),
-        });
-        await onUploaded(saved, file);
+        try {
+          const ready = pictures ? await optimizeImage(file) : file;
+          const saved = await uploadFile(ready, {
+            visibility,
+            onProgress: (pct) => mounted.current && setProgress((p) => p && { ...p, pct }),
+          });
+          await onUploaded(saved, ready);
+          uploaded += 1;
+        } catch (err) {
+          problems.push(errorMessage(err, `${file.name}: upload failed. Check your connection and try again.`));
+        }
       }
-      setDone(`Uploaded ${files.length === 1 ? files[0].name : `${files.length} files`}. Save to publish.`);
-    } catch (err) {
-      setError(errorMessage(err, 'Upload failed. Check your connection and try again.'));
+      if (uploaded) setDone(`Uploaded ${uploaded === 1 ? '1 file' : `${uploaded} files`}. Press Save to show ${uploaded === 1 ? 'it' : 'them'} on the website.`);
+      if (problems.length) setError(problems.join(' · '));
     } finally {
       setBusy(-1);
       setProgress(null);
@@ -93,7 +106,7 @@ export const Preview = ({ url, kind }) => {
   if (kind === 'video' && (url.startsWith('/api/media/') || /\.(mp4|webm)(\?|$)/i.test(url))) {
     return <video src={getMediaUrl(url)} controls preload="metadata" className="w-56 max-w-full rounded border bg-black" />;
   }
-  if (kind === 'image') return <img src={getMediaUrl(url)} alt="" className="w-24 h-16 object-cover rounded border" />;
+  if (kind === 'image') return <img src={getMediaUrl(url)} alt="" loading="lazy" className="w-24 h-16 object-contain bg-slate-100 rounded border" />;
   return (
     <a href={getMediaUrl(url)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-[#0B1E4B] underline break-all">
       <FileText className="w-4 h-4 text-[#F39C12] shrink-0" /> {kind === 'video' ? 'Open video link' : 'Preview file'}

@@ -2,7 +2,7 @@ const express = require('express');
 const Property = require('../models/Property');
 const { protectAdmin, isAdminRequest } = require('../middleware/auth');
 const storage = require('../utils/storage');
-const { cleanProperty, slugify, badRequest } = require('../utils/validate');
+const { cleanProperty, checkPlotRange, slugify, badRequest } = require('../utils/validate');
 const SiteContent = require('../models/SiteContent');
 const { withDefaults } = require('../config/contentDefaults');
 const { upload } = require('../middleware/upload');
@@ -110,7 +110,7 @@ router.get('/', async (req, res) => {
     const paged = filtered.slice((pageNum - 1) * limitNum, pageNum * limitNum);
 
     return res.json({
-      properties: paged,
+      properties: query.view === 'card' ? paged.map(Property.toCard) : paged,
       total: filtered.length,
       page: pageNum,
       totalPages: Math.ceil(filtered.length / limitNum),
@@ -143,7 +143,7 @@ router.get('/:slug', async (req, res) => {
     const related = store.properties.filter((p) => p._id !== prop._id && p.published !== false).slice(0, 3);
     return res.json({ property: prop, related });
   } catch (error) {
-    return res.status(500).json({ message: error.message || 'Failed to load property' });
+    return sendError(res, error, 'Failed to load property');
   }
 });
 
@@ -252,6 +252,7 @@ router.put('/:id', protectAdmin, async (req, res) => {
     if (isDbReady()) {
       const before = await Property.findBySlugOrId(id);
       if (!before) return res.status(404).json({ message: 'Property not found' });
+      checkPlotRange(updates, before);
       if (updates.slug && updates.slug !== before.slug && (await Property.findBySlug(updates.slug))) {
         return res.status(409).json({ message: 'Another property already uses this web address' });
       }
@@ -269,6 +270,7 @@ router.put('/:id', protectAdmin, async (req, res) => {
       return res.status(409).json({ message: 'Another property already uses this web address' });
     }
     const before = store.properties[idx];
+    checkPlotRange(updates, before);
     store.properties[idx] = {
       ...before,
       ...updates,

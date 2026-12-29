@@ -1,8 +1,8 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState, useCallback } from 'react';
 import { api, fetchAllProperties } from '../utils/api';
 
 const SiteContext = createContext(null);
-const SITE_CACHE_KEY = 'sunlight_site_cache_v1';
+const SITE_CACHE_KEY = 'sunlight_site_cache_v2';
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 const readCachedSiteData = () => {
@@ -36,10 +36,10 @@ export const SiteProvider = ({ children }) => {
     }
   });
   const [areaUnit, setUnit] = useState(() => localStorage.getItem('sunlight_area_unit') || '');
-  const setAreaUnit = (unit) => {
+  const setAreaUnit = useCallback((unit) => {
     setUnit(unit);
     localStorage.setItem('sunlight_area_unit', unit);
-  };
+  }, []);
   const [loading, setLoading] = useState(!initialCache);
   const [error, setError] = useState('');
 
@@ -51,7 +51,7 @@ export const SiteProvider = ({ children }) => {
     }
 
     try {
-      const [contentRes, nextProps] = await Promise.all([api.get('/site-content'), fetchAllProperties()]);
+      const [contentRes, nextProps] = await Promise.all([api.get('/site-content'), fetchAllProperties({ view: 'card' })]);
       const nextContent = contentRes.data.content;
       setSiteContent(nextContent);
       setProperties(nextProps);
@@ -77,15 +77,15 @@ export const SiteProvider = ({ children }) => {
     fetchSiteData();
   }, [fetchSiteData]);
 
-  const toggleWishlist = (id) => {
+  const toggleWishlist = useCallback((id) => {
     setWishlist((prev) => {
       const next = prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id];
       localStorage.setItem('sunlight_wishlist', JSON.stringify(next));
       return next;
     });
-  };
+  }, []);
 
-  const toggleCompare = (id) => {
+  const toggleCompare = useCallback((id) => {
     setCompareList((prev) => {
       let next;
       if (prev.includes(id)) {
@@ -96,29 +96,28 @@ export const SiteProvider = ({ children }) => {
       localStorage.setItem('sunlight_compare', JSON.stringify(next));
       return next;
     });
-  };
+  }, []);
 
-  return (
-    <SiteContext.Provider
-      value={{
-        siteContent,
-        setSiteContent,
-        properties,
-        setProperties,
-        loading,
-        error,
-        refreshSiteData: () => fetchSiteData(true),
-        wishlist,
-        toggleWishlist,
-        areaUnit,
-        setAreaUnit,
-        compareList,
-        toggleCompare,
-      }}
-    >
-      {children}
-    </SiteContext.Provider>
+  const value = useMemo(
+    () => ({
+      siteContent,
+      setSiteContent,
+      properties,
+      setProperties,
+      loading,
+      error,
+      refreshSiteData: () => fetchSiteData(true),
+      wishlist,
+      toggleWishlist,
+      areaUnit,
+      setAreaUnit,
+      compareList,
+      toggleCompare,
+    }),
+    [siteContent, properties, loading, error, fetchSiteData, wishlist, toggleWishlist, areaUnit, setAreaUnit, compareList, toggleCompare]
   );
+
+  return <SiteContext.Provider value={value}>{children}</SiteContext.Provider>;
 };
 
 export const useSite = () => {

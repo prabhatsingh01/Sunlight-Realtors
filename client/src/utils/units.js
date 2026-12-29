@@ -41,13 +41,32 @@ const formatNumber = (value) => {
   return new Intl.NumberFormat('en-IN', { maximumFractionDigits: digits }).format(value);
 };
 
+// [smallest, largest] as entered; a listing with one size has both equal.
+const plotRange = (property) => {
+  const min = Number(property.plotSize) || 0;
+  if (!min) return null;
+  return [min, Math.max(min, Number(property.plotSizeMax) || 0)];
+};
+
+// Does any size the listing offers fall between `from` and `to` (either may be empty)?
+export const plotMatches = (property, from, to, unit, measurement) => {
+  const range = plotRange(property);
+  if (!range) return false;
+  const [low, high] = range.map((size) => convertArea(size, property.plotUnit || 'sqyd', unit, measurement));
+  if (low === null) return false;
+  const slack = 1e-6; // unit conversion rounding
+  return (!from || high >= Number(from) - slack) && (!to || low <= Number(to) + slack);
+};
+
 // The listing's size in the visitor's chosen unit, or as entered when that conversion is not possible.
 export const plotDisplay = (property, preferred, measurement) => {
   const original = property.plotUnit || 'sqyd';
-  if (!property.plotSize) return { text: 'On request', unit: original, size: null };
-  const converted = preferred ? convertArea(property.plotSize, original, preferred, measurement) : null;
-  const unit = converted === null ? original : preferred;
-  const size = converted === null ? Number(property.plotSize) : converted;
+  const range = plotRange(property);
+  if (!range) return { text: 'On request', unit: original, size: null };
+  const converted = preferred ? range.map((v) => convertArea(v, original, preferred, measurement)) : [null];
+  const unit = converted[0] === null ? original : preferred;
+  const [min, max] = converted[0] === null ? range : converted;
+  const size = max > min ? `${formatNumber(min)} – ${formatNumber(max)}` : formatNumber(min);
   const region = unit === 'bigha' && measurement?.bighaRegion ? ` (${measurement.bighaRegion})` : '';
-  return { unit, size: formatNumber(size), text: `${formatNumber(size)} ${UNIT_LABELS[unit]}${region}` };
+  return { unit, size, text: `${size} ${UNIT_LABELS[unit]}${region}` };
 };

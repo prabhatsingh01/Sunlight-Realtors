@@ -108,7 +108,7 @@ export const FeaturedTab = ({ properties, onRefresh, onDirty }) => {
             return (
               <li key={item.id} className="bg-white border border-slate-200 rounded-lg p-3 flex flex-wrap items-center gap-3">
                 <span className="w-6 text-center text-sm font-bold text-[#F39C12]">{i + 1}</span>
-                <img src={getMediaUrl(p.coverImage)} alt="" className="w-14 h-11 object-cover rounded border" />
+                <img src={getMediaUrl(p.coverImage)} alt="" loading="lazy" className="w-14 h-11 object-contain bg-slate-100 rounded border" />
                 <div className="flex-1 min-w-[140px]">
                   <p className="text-sm font-bold text-[#0B1E4B]">{p.title}</p>
                   <p className="text-[11px] text-slate-500">

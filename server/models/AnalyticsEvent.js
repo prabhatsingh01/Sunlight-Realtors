@@ -45,6 +45,12 @@ const countByType = async (eventType) => {
   return res.rows[0]?.total || 0;
 };
 
+// All totals in one query.
+const countsByType = async () => {
+  const res = await getPool().query('SELECT event_type, COUNT(*)::int AS total FROM analytics_events GROUP BY event_type');
+  return Object.fromEntries(res.rows.map((r) => [r.event_type, r.total]));
+};
+
 const findRecent = async (limit = 15) => {
   const pool = getPool();
   const res = await pool.query(
@@ -57,5 +63,6 @@ const findRecent = async (limit = 15) => {
 module.exports = {
   create,
   countByType,
+  countsByType,
   findRecent,
 };

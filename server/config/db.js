@@ -71,12 +71,11 @@ const connectDB = async () => {
       ssl,
       max: 5,
       idleTimeoutMillis: 30000,
-      connectionTimeoutMillis: 5000,
+      // A sleeping serverless database can take several seconds to wake.
+      connectionTimeoutMillis: 10000,
     });
-    pool.on('error', (err) => {
-      console.error('[PostgreSQL] Pool error:', err.message);
-      dbConnected = false;
-    });
+    // Only an idle connection was lost; the pool replaces it by itself.
+    pool.on('error', (err) => console.error('[PostgreSQL] Pool error:', err.message));
 
     const schemaCheck = await pool.query(
       "SELECT to_regclass('public.properties') AS props_tbl, to_regclass('public.analytics_events') AS events_tbl, to_regclass('public.auth_codes') AS codes_tbl"

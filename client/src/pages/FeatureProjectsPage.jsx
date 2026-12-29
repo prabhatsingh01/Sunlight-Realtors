@@ -5,11 +5,11 @@ import { useSite } from '../context/SiteContext';
 import { SeoHead } from '../components/SeoHead';
 import { PropertyCard } from '../components/PropertyCard';
 import { trackEvent } from '../utils/api';
-import { isPlot, plotDisplay } from '../utils/units';
+import { isPlot, plotDisplay, plotMatches, availableUnits, UNIT_LABELS } from '../utils/units';
 
 // /feature-projects lists only what the admin chose; /all-projects is the full catalogue.
 export const FeatureProjectsPage = ({ showAll = false }) => {
-  const { properties, siteContent, loading, compareList, toggleCompare, areaUnit } = useSite();
+  const { properties, siteContent, loading, compareList, toggleCompare, areaUnit, setAreaUnit } = useSite();
   const { search: query } = useLocation();
   const listed = useMemo(() => {
     if (showAll) return properties || [];
@@ -31,6 +31,12 @@ export const FeatureProjectsPage = ({ showAll = false }) => {
   const [bedrooms, setBedrooms] = useState('All');
   const [maxPrice, setMaxPrice] = useState(searchParams.get('maxPrice') || 'All');
   const [sort, setSort] = useState('newest');
+  const [plotFrom, setPlotFrom] = useState(searchParams.get('minPlot') || '');
+  const [plotTo, setPlotTo] = useState(searchParams.get('maxPlot') || '');
+  const units = availableUnits(siteContent?.measurement);
+  const plotUnit = units.includes(areaUnit) ? areaUnit : 'sqyd';
+  const plotFiltered = Boolean(plotFrom || plotTo);
+  const hasPlots = useMemo(() => listed.some((p) => isPlot(p.category) && p.plotSize), [listed]);
   const [showCompareModal, setShowCompareModal] = useState(false);
 
   useEffect(() => {
@@ -45,11 +51,13 @@ export const FeatureProjectsPage = ({ showAll = false }) => {
     setBuilder(searchParams.get('builder') || 'All');
     setLocation(searchParams.get('location') || 'All');
     setMaxPrice(searchParams.get('maxPrice') || 'All');
+    setPlotFrom(searchParams.get('minPlot') || '');
+    setPlotTo(searchParams.get('maxPlot') || '');
   }, [searchParams]);
 
   useEffect(() => {
     setPage(1);
-  }, [search, category, status, builder, location, bedrooms, maxPrice, sort]);
+  }, [search, category, status, builder, location, bedrooms, maxPrice, sort, plotFrom, plotTo, plotUnit]);
 
   const categories = useMemo(() => {
     const fromContent = (siteContent?.categories || []).map((c) => c.name);
@@ -106,11 +114,15 @@ export const FeatureProjectsPage = ({ showAll = false }) => {
       list = list.filter((p) => (p.priceNumericLakhs || 0) <= limitLakhs);
     }
 
+    if (plotFiltered) {
+      list = list.filter((p) => isPlot(p.category) && plotMatches(p, plotFrom, plotTo, plotUnit, siteContent?.measurement));
+    }
+
     if (sort === 'price_asc') list.sort((a, b) => (a.priceNumericLakhs || 0) - (b.priceNumericLakhs || 0));
     else if (sort === 'price_desc') list.sort((a, b) => (b.priceNumericLakhs || 0) - (a.priceNumericLakhs || 0));
 
     return list;
-  }, [listed, search, category, status, builder, location, bedrooms, maxPrice, sort]);
+  }, [listed, search, category, status, builder, location, bedrooms, maxPrice, sort, plotFiltered, plotFrom, plotTo, plotUnit, siteContent]);
 
   const PAGE_SIZE = 12;
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -135,6 +147,8 @@ export const FeatureProjectsPage = ({ showAll = false }) => {
     setLocation('All');
     setMaxPrice('All');
     setSort('newest');
+    setPlotFrom('');
+    setPlotTo('');
     setSearchParams({});
   };
 
@@ -270,7 +284,34 @@ export const FeatureProjectsPage = ({ showAll = false }) => {
                   </option>
                 ))}
               </select>
-              {(search || category !== 'All' || status !== 'All' || builder !== 'All' || location !== 'All' || bedrooms !== 'All' || maxPrice !== 'All') && (
+              {(hasPlots || plotFiltered) && (
+                <fieldset className="inline-flex flex-wrap items-center gap-1.5">
+                  <legend className="sr-only">Plot size range</legend>
+                  <span aria-hidden="true">Plot size:</span>
+                  {[['From', plotFrom, setPlotFrom], ['To', plotTo, setPlotTo]].map(([label, value, set]) => (
+                    <input
+                      key={label}
+                      type="number"
+                      min="0"
+                      inputMode="decimal"
+                      value={value}
+                      onChange={(e) => set(e.target.value)}
+                      placeholder={label}
+                      aria-label={`Plot size ${label.toLowerCase()}`}
+                      className="w-20 px-2 py-1 bg-white border border-slate-300 rounded text-xs"
+                    />
+                  ))}
+                  <select
+                    value={plotUnit}
+                    onChange={(e) => setAreaUnit(e.target.value)}
+                    aria-label="Plot size unit"
+                    className="px-2 py-1 bg-white border border-slate-300 rounded text-xs"
+                  >
+                    {units.map((u) => <option key={u} value={u}>{UNIT_LABELS[u]}</option>)}
+                  </select>
+                </fieldset>
+              )}
+              {(search || category !== 'All' || status !== 'All' || builder !== 'All' || location !== 'All' || bedrooms !== 'All' || maxPrice !== 'All' || plotFiltered) && (
                 <button
                   type="button"
                   onClick={resetFilters}
